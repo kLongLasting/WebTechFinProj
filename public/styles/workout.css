@@ -279,7 +279,7 @@ header {
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+  box-shadow: 0 25px 10px rgba(0,0,0,0.15);
 }
 
 .modal-header {
@@ -553,9 +553,9 @@ header {
   display: flex;
   flex-direction: column;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  background-color: rgb(255, 255, 255); 
-    border: 1px solid rgba(44, 44, 44, 0.3);
-    box-shadow: 0px 0px 15px 5px rgb(200, 200, 200);
+  background-color: rgba(66, 65, 65, 0.478);
+    border: 1px solid rgba(2, 2, 2, 0.37);
+    box-shadow: 0px 0px 15px 6px rgba(200, 200, 200, 0.627);
 }
 
 .workout-card:hover {
@@ -663,6 +663,7 @@ header {
 .card-content {
   padding: 20px;
   display: flex;
+  color: white;
   flex-direction: column;
   flex-grow: 1;
 }
@@ -675,7 +676,7 @@ header {
 .card-stats {
   display: flex;
   gap: 16px;
-  color: var(--text-gray);
+  color: white;
   font-size: 14px;
   margin-bottom: 20px;
 }
@@ -684,7 +685,8 @@ header {
   margin-top: auto;
   width: 100%;
   padding: 12px;
-  background-color: #f0f0f0;
+  background-color: black;
+  color: white;
   border: none;
   border-radius: 8px;
   font-weight: 600;
@@ -694,8 +696,8 @@ header {
 }
 
 .workout-card:hover .start-btn {
-  background-color: var(--primary);
-  color: white;
+  background-color: white;
+  color: black;
 }
 
 
