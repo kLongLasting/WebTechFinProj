@@ -183,11 +183,27 @@ header {
 }
 
 #home p {
-    font-size: clamp(18px, 1.458vw, 36px);
-    color: white;
+    margin: 0;
+    padding: 0 20px;
+    font-size: clamp(14px, 1.2vw, 22px);
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #f5b301;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
     animation: fade-up 0.5s cubic-bezier(.56,.36,.77,.55);
      transform-origin: bottom;
     position: relative;
+}
+
+#home p::before {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 3px;
+    margin: 0 auto 16px;
+    border-radius: 999px;
+    background-color: #f5b301;
 }
 
 @keyframes fade-up {
@@ -248,8 +264,11 @@ header {
     max-width: 100%;
     margin: 0 0 24px;
     padding: 0;
-    color: white;
-    font-size: clamp(14px, 1.5vw, 22px);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: clamp(12px, 1.1vw, 16px);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     line-height: 1.5;
 }
 
@@ -379,27 +398,44 @@ header {
     justify-content: center;
     align-items: center;
 
-    width: 200px;
+    width: 240px;
     max-width: 100%;
     min-height: 50px;
-    padding: 10px;
-    margin: 20px auto 0;
+    padding: 12px 20px;
+    margin: 24px auto 0;
 
-    background-color: white;
-    border-radius: 10px;
+    background: linear-gradient(135deg, #f5b301 0%, #ffd45c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     white-space: nowrap;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .button a {
     text-decoration: none;
-    color: black;
-    font-weight: bold;
-    font-size: clamp(14px, 1.2vw, 20px);
+    color: #111;
+    font-weight: 800;
+    font-size: clamp(12px, 1vw, 14px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .button:hover {
-    background-color: rgb(118, 118, 118);
+    background: linear-gradient(135deg, #ffc21a 0%, #ffe17d 100%);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    filter: brightness(1.03);
+    transform: translateY(-2px);
     cursor: pointer;
+}
+
+.button:active {
+    transform: translateY(0);
+}
+
+.button:focus-within {
+    outline: 3px solid white;
+    outline-offset: 3px;
 }
 
 /* TABLETS */
@@ -457,6 +493,7 @@ header {
     #check-in-container > p {
         font-size: 14px;
         margin-bottom: 20px;
+        letter-spacing: 0.08em;
     }
 
     #check-in-border {
