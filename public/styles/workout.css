@@ -229,8 +229,8 @@ header {
 
 .create-btn {
   display: inline-block;
-  background-color: var(--primary);
-  color: white;
+  background-color: white;
+  color: black;
   border: none;
   padding: 12px 20px;
   border-radius: 8px;
@@ -242,6 +242,8 @@ header {
 
 .create-btn:hover {
   opacity: 0.85;
+  background-color: black;
+  color: white;
 }
 
 .modal-overlay {
