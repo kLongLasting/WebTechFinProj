@@ -107,6 +107,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const DB_NAME = "GymTrackOffline";
     const STORE_NAME = "pendingMemberships";
+    const DB_VERSION = 3;
 
     let databasePromise = null;
 
@@ -121,17 +122,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const request = indexedDB.open(DB_NAME, 1);
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
 
             request.onupgradeneeded = () => {
-                const db = request.result;
+    const db = request.result;
 
-                if (!db.objectStoreNames.contains(STORE_NAME)) {
-                    db.createObjectStore(STORE_NAME, {
-                        keyPath: "offline_id"
-                    });
-                }
-            };
+    if (!db.objectStoreNames.contains("pendingMemberships")) {
+        db.createObjectStore("pendingMemberships", {
+            keyPath: "offline_id"
+        });
+    }
+
+    if (!db.objectStoreNames.contains("membershipRequests")) {
+        db.createObjectStore("membershipRequests", {
+            keyPath: "id"
+        });
+    }
+};
 
             request.onsuccess = () => {
                 const db = request.result;
