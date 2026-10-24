@@ -1,5 +1,9 @@
 // Home page check-in: a member QR code opens this page with ?token=<qr_token>.
 (function () {
+
+  console.log('qr-code.js loaded');
+  console.log('Current URL:', window.location.href);
+
   const statusEl = document.getElementById('checkin-status');
   const resultEl = document.getElementById('member-result');
 
@@ -24,9 +28,26 @@
       interactive_checkin: true
   })
     .then((res) => {
-      const name = res.member_name || 'Member';
-      show('success', 'Check-in complete', `${name}: ${res.message || 'Check-in recorded.'}`);
-    })
+    if (res.member_id) {
+        localStorage.setItem(
+            'gymtrack:lastCheckedInMemberId',
+            String(res.member_id)
+        );
+
+        console.log('API member ID:', res.member_id);
+        console.log('Saved ID immediately:',
+            localStorage.getItem('gymtrack:lastCheckedInMemberId')
+        );
+        console.log('Website origin:', window.location.origin);
+    }
+
+    const name = res.member_name || 'Member';
+    show(
+        'success',
+        'Check-in complete',
+        `${name}: ${res.message || 'Check-in recorded.'}`
+    );
+})
     .catch((err) => {
       show('error', 'Check-in unsuccessful', err.message || 'Please try again.');
     });

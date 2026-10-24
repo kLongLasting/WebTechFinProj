@@ -16,9 +16,10 @@ async function apiRequest(method, endpoint, body) {
     const res = await fetch(`${API_BASE}${endpoint}`, {
       method,
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal
-    });
+});
 
     let data = null;
     try {

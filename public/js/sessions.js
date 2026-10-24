@@ -1,87 +1,178 @@
-// Completed workout history stored in localStorage.
-// workout.html writes here; progress.html reads from it.
+
 (function () {
-  const KEY = 'gymtrack:sessions';
+  const LEGACY_KEY = 'gymtrack:sessions';
   const MAX_SESSIONS = 300;
 
-  // ?demo=1 swaps in sample data for this page load without touching storage.
   let demoList = null;
+  let migrationPromise = null;
 
-  function read() {
-    if (demoList) return demoList.slice();
+  function makeId() {
+    if (typeof crypto !== 'undefined' &&
+        typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
 
+    return 'workout-' + Date.now() + '-' +
+      Math.random().toString(36).slice(2, 12);
+  }
+
+  function normalizeSession(data) {
+    const finishedAt = data.finishedAt || new Date().toISOString();
+
+    return {
+      ...data,
+      id: String(data.id || makeId()),
+      name: String(data.name || 'Workout'),
+      durationSeconds: Math.max(
+        0,
+        Math.round(Number(data.durationSeconds) || 0)
+      ),
+      finishedAt,
+      syncStatus: data.syncStatus || 'pending'
+    };
+  }
+
+  function readLegacy() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(LEGACY_KEY);
       const list = raw ? JSON.parse(raw) : [];
       return Array.isArray(list) ? list : [];
-    } catch (err) {
+    } catch (error) {
+      console.warn('Could not read legacy workout history:', error);
       return [];
     }
   }
 
-  function write(list) {
-    if (demoList) {
-      demoList = list.slice(-MAX_SESSIONS);
-      return;
-    }
+  async function migrateLegacySessions() {
+    if (migrationPromise) return migrationPromise;
+
+    migrationPromise = (async () => {
+      const offline = window.WorkoutOffline;
+      if (!offline) {
+        throw new Error('Workout offline storage is not available.');
+      }
+
+      const legacy = readLegacy();
+      const existing = await offline.getAllWorkouts();
+      const existingIds = new Set(existing.map(session => String(session.id)));
+
+      for (const oldSession of legacy) {
+        const session = normalizeSession(oldSession);
+
+        // Preserve existing IDs and avoid importing the same record twice.
+        if (existingIds.has(session.id)) continue;
+
+        await offline.saveWorkout({
+          ...session,
+          // Older local-only records have no reliable server ownership.
+          // Keep them visible locally without automatically uploading them.
+          syncStatus: 'local_only',
+          legacy: true
+        });
+
+        existingIds.add(session.id);
+      }
+    })();
 
     try {
-      localStorage.setItem(KEY, JSON.stringify(list.slice(-MAX_SESSIONS)));
-    } catch (err) {
-      // Storage unavailable or full; history just won't persist.
+      await migrationPromise;
+    } catch (error) {
+      migrationPromise = null;
+      throw error;
     }
+
+    return migrationPromise;
   }
 
-  function saveSession(data) {
-    const session = {
-      id: Date.now(),
-      name: String((data && data.name) || 'Workout'),
-      durationSeconds: Math.max(0, Math.round((data && data.durationSeconds) || 0)),
-      finishedAt: new Date().toISOString()
-    };
+  async function read() {
+    if (demoList) return demoList.slice();
 
-    write(read().concat(session));
+    await migrateLegacySessions();
+    return window.WorkoutOffline.getAllWorkouts();
+  }
+
+  async function saveSession(data) {
+    if (demoList) {
+      const session = normalizeSession(data);
+      demoList = demoList.concat(session).slice(-MAX_SESSIONS);
+      return session;
+    }
+
+    await migrateLegacySessions();
+
+    const session = normalizeSession(data);
+
+    await window.WorkoutOffline.saveWorkout({
+      ...session,
+      clientSessionId: session.clientSessionId || session.id,
+      syncStatus: session.syncStatus || 'pending'
+    });
+
     return session;
   }
 
-  function clear() {
-    write([]);
-  }
+  async function remove(id) {
+    if (demoList) {
+      const before = demoList.length;
+      demoList = demoList.filter(
+        session => String(session.id) !== String(id)
+      );
+      return demoList.length !== before;
+    }
 
-  function remove(id) {
-    const list = read();
-    const remaining = list.filter((session) => String(session.id) !== String(id));
+    await migrateLegacySessions();
 
-    if (remaining.length === list.length) return false;
+    const existing = await window.WorkoutOffline.getWorkout(String(id));
+    if (!existing) return false;
 
-    write(remaining);
+    await window.WorkoutOffline.removeWorkout(String(id));
     return true;
   }
 
-  // Sample history for previewing the dashboard (progress.html?demo=1).
-  function seedDemo() {
-    const names = [
-      'Leg Day', 'Upper Body Push', 'HIIT Burn', 'Yoga Flow',
-      'Cardio Run', 'Full Body', 'Pull Day'
-    ];
-    const daysAgo = [0, 1, 2, 3, 6, 7, 8, 10, 11, 13, 14, 15, 17, 18, 20, 21, 23, 24];
+  async function clear() {
+    if (demoList) {
+      demoList = [];
+      return;
+    }
 
-    const list = daysAgo.map((offset, i) => {
-      const date = new Date();
-      date.setHours(18, 30, 0, 0);
-      date.setDate(date.getDate() - offset);
-
-      return {
-        id: date.getTime() + i,
-        name: names[i % names.length],
-        durationSeconds: (25 + ((i * 7) % 40)) * 60,
-        finishedAt: date.toISOString()
-      };
-    }).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
-
-    demoList = list;
-    return list;
+    await migrateLegacySessions();
+    await window.WorkoutOffline.clearWorkouts();
   }
 
-  window.GymTrackSessions = { key: KEY, read, saveSession, remove, clear, seedDemo };
+  function seedDemo() {
+    const now = Date.now();
+
+    demoList = Array.from({ length: 18 }, (_, index) => {
+      const daysAgo = index === 0 ? 0 : index * 2;
+      const finishedAt = new Date(
+        now - daysAgo * 24 * 60 * 60 * 1000
+      ).toISOString();
+
+      return {
+        id: 'demo-' + index,
+        name: [
+          'Full Body Strength',
+          'Cardio Blast',
+          'Upper Body',
+          'Leg Day',
+          'Core Workout',
+          'Quick HIIT'
+        ][index % 6],
+        durationSeconds: (20 + (index % 5) * 5) * 60,
+        finishedAt,
+        syncStatus: 'demo'
+      };
+    });
+
+    return demoList.slice();
+  }
+
+  window.GymTrackSessions = {
+    key: LEGACY_KEY,
+    read,
+    saveSession,
+    remove,
+    clear,
+    seedDemo
+  };
 })();

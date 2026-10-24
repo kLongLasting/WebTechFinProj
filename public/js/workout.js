@@ -203,6 +203,9 @@ document.addEventListener('DOMContentLoaded', () => {
         title: String(data.title || 'Workout'),
         minutes: data.minutes,
         startedAt: data.startedAt,
+        sessionId: Number.isInteger(data.sessionId)
+        ? data.sessionId
+        : null,
         paused: !!data.paused,
         pausedAt: Number.isFinite(data.pausedAt) ? data.pausedAt : 0,
         pausedMs: Number.isFinite(data.pausedMs) ? data.pausedMs : 0,
@@ -249,18 +252,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Log the session start to the backend (best effort)
     const sessionPromise = api
-      .post('workout_session.php', { action: 'start', workout_name: title })
-      .then((res) => res.session_id)
-      .catch((err) => {
+    .post('workout_session.php', {
+        action: 'start',
+        workout_name: title
+    })
+    .then((res) => {
+        const sessionId = res.session_id;
+
+        if (!sessionId) {
+            throw new Error('No session ID returned by server.');
+        }
+
+        const savedTimer = readActiveTimer();
+
+        if (savedTimer && savedTimer.startedAt === timer.startedAt) {
+            saveActiveTimer({
+                ...savedTimer,
+                sessionId
+            });
+        }
+
+        return sessionId;
+    })
+    .catch((err) => {
         console.warn('Could not start session:', err.message);
         return null;
-      });
+    });
 
     runTimer({ ...timer, sessionPromise });
-  }
+}
 
   // Shared by a fresh start and a timer restored after a reload.
-  function runTimer({ title, minutes, startedAt, paused, pausedAt, pausedMs, minimized, restSeconds, restEndsAt, sessionPromise }) {
+  function runTimer({ title, minutes, startedAt, paused, pausedAt, pausedMs, minimized, restSeconds, restEndsAt, sessionId: savedSessionId,
+    sessionPromise = Promise.resolve(savedSessionId ?? null) }) {
     if (!timerOverlay || !timerDisplay) return;
 
     const totalSeconds = Math.max(1, Math.round(minutes * 60));
@@ -435,6 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
         minutes,
         startedAt,
         paused: isPaused,
+        sessionId: savedSessionId,
         pausedAt: pauseStartedAt,
         pausedMs: pausedTotalMs,
         minimized: isMinimized,
@@ -634,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const elapsed = Math.floor(activeElapsedMs(active, Date.now()) / 1000);
 
       if (elapsed < active.minutes * 60) {
-        runTimer({ ...active, sessionPromise: Promise.resolve(null) });
+        runTimer({ ...active, sessionPromise: Promise.resolve(active.sessionId) });
 
         if (typeof showToast === 'function') {
           showToast(active.paused ? 'Resumed your rest break' : 'Resumed your workout');

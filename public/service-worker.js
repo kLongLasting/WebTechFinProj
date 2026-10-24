@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "gymtrack-v8";
+const CACHE_NAME = "gymtrack-v9";
 
 const APP_FILES = [
   "./",
