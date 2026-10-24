@@ -19,7 +19,10 @@
 
   show('', 'Checking in...', '');
 
-  api.post('qr_checkin_api.php', { qr_token: token })
+  api.post('qr_checkin_api.php', {
+      qr_token: token,
+      interactive_checkin: true
+  })
     .then((res) => {
       const name = res.member_name || 'Member';
       show('success', 'Check-in complete', `${name}: ${res.message || 'Check-in recorded.'}`);
