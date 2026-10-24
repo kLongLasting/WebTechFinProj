@@ -135,31 +135,32 @@ try {
         $check->close();
 
         if ($existing) {
-    $qrToken = $existing["qr_token"];
+            $qrToken = $existing["qr_token"];
 
-    if (empty($qrToken)) {
-        $qrToken = bin2hex(random_bytes(32));
+            if (empty($qrToken)) {
+                $qrToken = bin2hex(random_bytes(32));
 
-        $update = $conn->prepare(
-            "UPDATE members SET qr_token = ? WHERE member_id = ?"
-        );
-        $update->bind_param(
-            "si",
-            $qrToken,
-            $existing["member_id"]
-        );
-        $update->execute();
-        $update->close();
+                $update = $conn->prepare(
+                    "UPDATE members SET qr_token = ? WHERE member_id = ?"
+                );
+                $update->bind_param(
+                    "si",
+                    $qrToken,
+                    $existing["member_id"]
+                );
+                $update->execute();
+                $update->close();
+            }
+
+            respond(200, [
+                "success" => true,
+                "message" => "Membership was already registered.",
+                "member_id" => (int) $existing["member_id"],
+                "qr_token" => $qrToken,
+                "duplicate" => true
+            ]);
+        }
     }
-
-    respond(200, [
-        "success" => true,
-        "message" => "Membership was already registered.",
-        "member_id" => (int) $existing["member_id"],
-        "qr_token" => $qrToken,
-        "duplicate" => true
-    ]);
-}
 
     $qrToken = bin2hex(random_bytes(32));
 
@@ -195,14 +196,16 @@ try {
     "qr_token" => $qrToken,
     "duplicate" => false
     ]);
-
+    
 } catch (mysqli_sql_exception $e) {
-    // Protect against two retries arriving at nearly the same time.
-    // The UNIQUE constraint on offline_id is essential here.
-    if ($offlineId !== "" && $e->getCode() === 1062) {
+    // Handle a duplicate offline registration caused by concurrent retries.
+    if ($offlineId !== "" && (int) $e->getCode() === 1062) {
         try {
             $check = $conn->prepare(
-                "SELECT member_id, qr_token FROM members WHERE offline_id = ?"
+                "SELECT member_id, qr_token
+                 FROM members
+                 WHERE offline_id = ?
+                 LIMIT 1"
             );
 
             $check->bind_param("s", $offlineId);
@@ -212,10 +215,30 @@ try {
             $check->close();
 
             if ($existing) {
+                $qrToken = $existing["qr_token"];
+
+                // Repair a missing QR token if necessary.
+                if (empty($qrToken)) {
+                    $qrToken = bin2hex(random_bytes(32));
+
+                    $update = $conn->prepare(
+                        "UPDATE members SET qr_token = ?
+                         WHERE member_id = ?"
+                    );
+                    $update->bind_param(
+                        "si",
+                        $qrToken,
+                        $existing["member_id"]
+                    );
+                    $update->execute();
+                    $update->close();
+                }
+
                 respond(200, [
                     "success" => true,
                     "message" => "Membership was already registered.",
                     "member_id" => (int) $existing["member_id"],
+                    "qr_token" => $qrToken,
                     "duplicate" => true
                 ]);
             }
@@ -227,7 +250,9 @@ try {
         }
     }
 
-    error_log("Membership registration error: " . $e->getMessage());
+    error_log(
+        "Membership registration error: " . $e->getMessage()
+    );
 
     respond(500, [
         "success" => false,
@@ -235,11 +260,13 @@ try {
     ]);
 
 } catch (Throwable $e) {
-    error_log("Membership registration error: " . $e->getMessage());
+    error_log(
+        "Membership registration error: " . $e->getMessage()
+    );
 
     respond(500, [
         "success" => false,
         "message" => "Unable to save membership. Please try again."
     ]);
 }
-?>
+
