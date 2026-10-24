@@ -2,7 +2,7 @@
 $servername = "localhost";
 $username = "root";
 $password = "";
-$dbname = "small_gym_db";
+$dbname = "312team-mulong-mid";
 
 $conn = new mysqli($servername, $username, $password, $dbname);
 
