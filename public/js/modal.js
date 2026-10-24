@@ -10,6 +10,32 @@ const saveWorkoutBtn = document.getElementById('save-workout-btn');
 
 const INTENSITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
 
+const CUSTOM_WORKOUTS_API =
+  '/312-mulong-midtermproject/backend/custom_workouts.php';
+
+async function saveCustomWorkoutToDatabase(method, workout) {
+  // Temporary demo ID. Replace with your app's actual selected member ID.
+  const memberId = Number(
+    localStorage.getItem('gymtrack:memberId') || 9
+  );
+
+  const response = await fetch(CUSTOM_WORKOUTS_API, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ...workout,
+      member_id: memberId
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || 'Failed to save workout.');
+  }
+
+  return result.workout;
+}
 // Update the live calorie estimate under the duration and intensity fields.
 function updateKcalEstimate() {
   const estimateEl = document.getElementById('workout-kcal-estimate');
@@ -207,7 +233,7 @@ if (intensityField) {
 }
 
 if (saveWorkoutBtn) {
-  saveWorkoutBtn.addEventListener('click', () => {
+  saveWorkoutBtn.addEventListener('click', async () => {
     const nameField = document.getElementById('workoutName');
     const nameInput = nameField.value.trim();
     const typeInput = document.getElementById('workoutType').value;
@@ -297,14 +323,36 @@ if (saveWorkoutBtn) {
     }
 
     // Save first so the card survives a reload.
-    const savedWorkout = GymTrackCustomWorkouts.save({
-      name: nameInput,
-      type: typeInput,
-      duration: durationInput,
-      intensity: intensityInput,
-      exercises: customExercises
-    });
+    // Save the workout to MySQL through the PHP API.
+let savedWorkout;
 
+try {
+  savedWorkout = await saveCustomWorkoutToDatabase('POST', {
+    name: nameInput,
+    type: typeInput,
+    duration: durationInput,
+    intensity: intensityInput,
+    exercises: customExercises,
+    kcal: GymTrackCustomWorkouts.estimateKcal(
+      durationInput,
+      intensityInput
+    )
+  });
+} catch (error) {
+  console.error('Failed to save custom workout:', error);
+
+  if (typeof showToast === 'function') {
+    showToast(error.message || 'Could not save workout to the database.', 'error');
+  }
+
+  return;
+}
+
+// Use the database ID for the new card.
+savedWorkout.id = String(savedWorkout.custom_workout_id);
+
+// Keep a local copy for the existing edit and display features.
+GymTrackCustomWorkouts.save(savedWorkout);
     const newCard = GymTrackCustomWorkouts.createCard(savedWorkout);
     workoutGrid.prepend(newCard);
 
