@@ -354,8 +354,9 @@ async function syncPendingCheckins() {
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
-                        qr_token: record.qr_token,
-                        request_id: record.request_id
+                        qr_token: token,
+                        request_id: requestId,
+                        interactive_checkin: true
                     })
                 });
 

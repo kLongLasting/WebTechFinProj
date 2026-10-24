@@ -86,7 +86,7 @@ async function countPending() {
     ).length;
 }
 
-async function markSynced(id, serverId) {
+async function markSynced(id, serverId, qrToken = null) {
     const db = await openDatabase();
 
     return new Promise((resolve, reject) => {
@@ -100,7 +100,13 @@ async function markSynced(id, serverId) {
             if (record) {
                 record.syncStatus = "synced";
                 record.serverId = serverId ?? null;
+
+                if (qrToken) {
+                    record.qr_token = qrToken;
+                }
+
                 record.syncedAt = new Date().toISOString();
+
                 store.put(record);
             }
         };
@@ -121,7 +127,10 @@ async function markSynced(id, serverId) {
 
         transaction.onabort = () => {
             db.close();
-            reject(transaction.error || new Error("Updating request failed."));
+            reject(
+                transaction.error ||
+                new Error("Updating request failed.")
+            );
         };
     });
 }
@@ -169,7 +178,18 @@ async function syncPending() {
                     );
                 }
 
-                await markSynced(record.id, result.member_id ?? null);
+                if (!result.member_id || !result.qr_token) {
+                    throw new Error(
+                        "The server did not return the member ID and QR token."
+                );
+                }
+                
+            await markSynced(
+                record.id,
+                result.member_id,
+                result.qr_token
+            );  
+
             } catch (error) {
                 console.error(
                     "Membership sync failed:",

@@ -1,8 +1,11 @@
 <?php
+session_start();
 
 header("Content-Type: application/json; charset=UTF-8");
 
 require_once __DIR__ . "/db.php";
+
+date_default_timezone_set("Asia/Manila");
 
 function respond($status, $data) {
     http_response_code($status);
@@ -17,6 +20,18 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     ]);
 }
 
+$memberId = filter_var(
+    $_SESSION["checked_in_member_id"] ?? null,
+    FILTER_VALIDATE_INT
+);
+
+if ($memberId === false || $memberId === null || $memberId <= 0) {
+    respond(401, [
+        "success" => false,
+        "message" => "Please scan your member QR code before starting a workout."
+    ]);
+}
+
 $input = json_decode(file_get_contents("php://input"), true);
 
 if (!is_array($input)) {
@@ -28,9 +43,6 @@ if (!is_array($input)) {
 
 $action = $input["action"] ?? "";
 
-// Demo member created for GymTrack.
-$memberId = 9;
-
 if ($action === "start") {
     $workoutName = trim($input["workout_name"] ?? "");
 
@@ -41,29 +53,40 @@ if ($action === "start") {
         ]);
     }
 
+    if (mb_strlen($workoutName) > 100) {
+        respond(400, [
+            "success" => false,
+            "message" => "Workout name must not exceed 100 characters."
+        ]);
+    }
+
     $stmt = $conn->prepare(
         "INSERT INTO workout_sessions (member_id, workout_name)
          VALUES (?, ?)"
     );
 
     if (!$stmt) {
+        error_log("Workout session prepare failed: " . $conn->error);
+
         respond(500, [
             "success" => false,
-            "message" => "Could not prepare the session."
+            "message" => "Could not prepare the workout session."
         ]);
     }
 
     $stmt->bind_param("is", $memberId, $workoutName);
 
     if (!$stmt->execute()) {
+        error_log("Workout session insert failed: " . $stmt->error);
         $stmt->close();
+
         respond(500, [
             "success" => false,
             "message" => "Could not start the workout session."
         ]);
     }
 
-    $sessionId = $stmt->insert_id;
+    $sessionId = (int) $stmt->insert_id;
     $stmt->close();
 
     respond(201, [
@@ -86,7 +109,14 @@ if ($action === "finish") {
         FILTER_VALIDATE_INT
     );
 
-    if (!$sessionId || $duration === false || $duration < 0) {
+    if (
+        $sessionId === false ||
+        $sessionId === null ||
+        $sessionId <= 0 ||
+        $duration === false ||
+        $duration === null ||
+        $duration < 0
+    ) {
         respond(400, [
             "success" => false,
             "message" => "A valid session ID and duration are required."
@@ -104,6 +134,8 @@ if ($action === "finish") {
     );
 
     if (!$stmt) {
+        error_log("Workout session update prepare failed: " . $conn->error);
+
         respond(500, [
             "success" => false,
             "message" => "Could not prepare the session update."
@@ -113,7 +145,9 @@ if ($action === "finish") {
     $stmt->bind_param("iii", $duration, $sessionId, $memberId);
 
     if (!$stmt->execute()) {
+        error_log("Workout session update failed: " . $stmt->error);
         $stmt->close();
+
         respond(500, [
             "success" => false,
             "message" => "Could not finish the workout."
@@ -126,15 +160,16 @@ if ($action === "finish") {
     if ($updated !== 1) {
         respond(409, [
             "success" => false,
-            "message" => "Session not found or already finished."
+            "message" => "Session not found, already finished, or not yours."
         ]);
     }
 
     respond(200, [
         "success" => true,
         "message" => "Workout completed and saved.",
-        "session_id" => $sessionId,
-        "duration_seconds" => $duration
+        "session_id" => (int) $sessionId,
+        "member_id" => $memberId,
+        "duration_seconds" => (int) $duration
     ]);
 }
 
@@ -142,3 +177,4 @@ respond(400, [
     "success" => false,
     "message" => "Unknown action. Use start or finish."
 ]);
+?>

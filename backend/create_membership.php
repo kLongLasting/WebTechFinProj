@@ -125,7 +125,7 @@ try {
     // inserting another member.
     if ($offlineId !== "") {
         $check = $conn->prepare(
-            "SELECT member_id FROM members WHERE offline_id = ?"
+            "SELECT member_id, qr_token FROM members WHERE offline_id = ?"
         );
 
         $check->bind_param("s", $offlineId);
@@ -135,32 +135,53 @@ try {
         $check->close();
 
         if ($existing) {
-            respond(200, [
-                "success" => true,
-                "message" => "Membership was already registered.",
-                "member_id" => (int) $existing["member_id"],
-                "duplicate" => true
-            ]);
-        }
+    $qrToken = $existing["qr_token"];
+
+    if (empty($qrToken)) {
+        $qrToken = bin2hex(random_bytes(32));
+
+        $update = $conn->prepare(
+            "UPDATE members SET qr_token = ? WHERE member_id = ?"
+        );
+        $update->bind_param(
+            "si",
+            $qrToken,
+            $existing["member_id"]
+        );
+        $update->execute();
+        $update->close();
     }
 
+    respond(200, [
+        "success" => true,
+        "message" => "Membership was already registered.",
+        "member_id" => (int) $existing["member_id"],
+        "qr_token" => $qrToken,
+        "duplicate" => true
+    ]);
+}
+
+    $qrToken = bin2hex(random_bytes(32));
+
     $sql = "INSERT INTO members
-        (name, address, contact_no, emergency_contact_no,
-         membership_type_id, starting_date, expiration_date, offline_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    (name, address, contact_no, emergency_contact_no,
+     membership_type_id, starting_date, expiration_date,
+     offline_id, qr_token)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     $stmt = $conn->prepare($sql);
 
     $stmt->bind_param(
-        "ssssisss",
-        $fullName,
-        $address,
-        $contactNo,
-        $emergencyContact,
-        $membershipTypeId,
-        $startingDate,
-        $expirationDate,
-        $offlineId
+    "ssssissss",
+    $fullName,
+    $address,
+    $contactNo,
+    $emergencyContact,
+    $membershipTypeId,
+    $startingDate,
+    $expirationDate,
+    $offlineId,
+    $qrToken
     );
 
     $stmt->execute();
@@ -168,10 +189,11 @@ try {
     $stmt->close();
 
     respond(201, [
-        "success" => true,
-        "message" => "Membership registered successfully.",
-        "member_id" => $memberId,
-        "duplicate" => false
+    "success" => true,
+    "message" => "Membership registered successfully.",
+    "member_id" => $memberId,
+    "qr_token" => $qrToken,
+    "duplicate" => false
     ]);
 
 } catch (mysqli_sql_exception $e) {
@@ -180,7 +202,7 @@ try {
     if ($offlineId !== "" && $e->getCode() === 1062) {
         try {
             $check = $conn->prepare(
-                "SELECT member_id FROM members WHERE offline_id = ?"
+                "SELECT member_id, qr_token FROM members WHERE offline_id = ?"
             );
 
             $check->bind_param("s", $offlineId);
