@@ -1,3 +1,4 @@
+
 <?php
 
 $projectRoot = dirname(__DIR__);
@@ -5,7 +6,28 @@ $publicRoot = $projectRoot . '/public';
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
-// Route backend PHP files.
+// Serve the embeddable widget.
+if ($path === '/widget/gymtrack-widget.js') {
+    $file = $projectRoot . '/widget/gymtrack-widget.js';
+
+    if (is_file($file)) {
+        header('Content-Type: application/javascript; charset=utf-8');
+        readfile($file);
+        return true;
+    }
+
+    http_response_code(404);
+    echo 'Widget file not found.';
+    return true;
+}
+
+// Route GymTrack API requests.
+if ($path === '/api/items' || preg_match('#^/api/items/\d+$#', $path)) {
+    require $projectRoot . '/backend/api_items.php';
+    return true;
+}
+
+// Route existing backend PHP files.
 if (str_starts_with($path, '/backend/')) {
     $file = $projectRoot . $path;
 
