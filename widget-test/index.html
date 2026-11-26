@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GymTrack API tester</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --text: #1b1d22;
+      --muted: #5d6370;
+      --line: #d9dce3;
+      --accent: #0f6b5c;
+      --accent-text: #ffffff;
+      --ok-bg: #dff3ea;
+      --ok-text: #0b5a3e;
+      --err-bg: #fbe3e1;
+      --err-text: #8f1f17;
+      --code-bg: #14171c;
+      --code-text: #d7e3f4;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101215;
+        --panel: #181b20;
+        --text: #eceef2;
+        --muted: #9aa1ae;
+        --line: #2b3039;
+        --accent: #3fb59f;
+        --accent-text: #08201b;
+        --ok-bg: #12382d;
+        --ok-text: #8fe0c0;
+        --err-bg: #3d1c1a;
+        --err-text: #ffb4ab;
+        --code-bg: #0b0d10;
+        --code-text: #d7e3f4;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    main { max-width: 960px; margin: 0 auto; display: grid; gap: 20px; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    p.lead { margin: 4px 0 0; color: var(--muted); }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .field { display: grid; gap: 6px; }
+    .field.wide { grid-column: 1 / -1; }
+    label { font-size: 0.85rem; font-weight: 600; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    input:focus-visible, select:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .key-row { display: flex; gap: 8px; }
+    .key-row input { flex: 1; font-family: ui-monospace, Consolas, monospace; }
+
+    button {
+      font: inherit;
+      padding: 9px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+    .result-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: var(--line);
+      color: var(--text);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.err { background: var(--err-bg); color: var(--err-text); }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+
+    .hint {
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--err-bg);
+      color: var(--err-text);
+      font-size: 0.9rem;
+    }
+    .hint[hidden] { display: none; }
+
+    pre {
+      margin: 0;
+      padding: 14px;
+      max-height: 420px;
+      overflow: auto;
+      border-radius: 8px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      font: 0.85rem/1.5 ui-monospace, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #widgetFrame {
+      width: 100%;
+      min-height: 480px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #111;
+    }
+    .empty { color: var(--muted); margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>GymTrack API tester</h1>
+      <p class="lead">Enter an API key, send a request, and see exactly what the API returns.</p>
+    </header>
+
+    <section aria-labelledby="req-title">
+      <h2 id="req-title">Request</h2>
+      <div class="grid">
+        <div class="field wide">
+          <label for="apiUrl">API URL</label>
+          <input id="apiUrl" type="text" value="http://localhost:8080/api/items" spellcheck="false">
+        </div>
+
+        <div class="field wide">
+          <label for="apiKey">API key</label>
+          <div class="key-row">
+            <input id="apiKey" type="password" placeholder="Paste the API_KEY value from your .env" autocomplete="off" spellcheck="false">
+            <button type="button" id="toggleKey" aria-pressed="false">Show</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="search">Search (q)</label>
+          <input id="search" type="text" placeholder="e.g. chest">
+        </div>
+
+        <div class="field">
+          <label for="sort">Sort</label>
+          <select id="sort">
+            <option value="">Default (newest)</option>
+            <option value="newest">newest</option>
+            <option value="oldest">oldest</option>
+            <option value="price_asc">price_asc</option>
+            <option value="price_desc">price_desc</option>
+            <option value="name_asc">name_asc</option>
+            <option value="name_desc">name_desc</option>
+            <option value="muscle_group">muscle_group</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="page">Page</label>
+          <input id="page" type="number" min="1" value="1">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" id="sendBtn">Send request</button>
+        <button type="button" id="itemsBtn">Use /api/items</button>
+        <button type="button" id="pricingBtn">Use /api/pricing</button>
+        <button type="button" id="widgetBtn">Show in widget</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="out-title" aria-live="polite">
+      <h2 id="out-title">API output</h2>
+      <div class="result-head">
+        <span class="badge" id="statusBadge">No request yet</span>
+        <span class="meta" id="meta"></span>
+      </div>
+      <p class="hint" id="hint" hidden></p>
+      <p class="meta" id="requestLine"></p>
+      <pre id="output">Send a request to see the response here.</pre>
+    </section>
+
+    <section aria-labelledby="widget-title">
+      <h2 id="widget-title">Widget preview</h2>
+      <p class="empty" id="widgetEmpty">Enter a key and choose "Show in widget" to load the widget with it.</p>
+      <iframe id="widgetFrame" title="GymTrack widget preview" hidden></iframe>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const apiUrlInput = $("apiUrl");
+    const apiKeyInput = $("apiKey");
+    const searchInput = $("search");
+    const sortInput = $("sort");
+    const pageInput = $("page");
+    const sendBtn = $("sendBtn");
+    const widgetBtn = $("widgetBtn");
+    const clearBtn = $("clearBtn");
+    const toggleKey = $("toggleKey");
+    const statusBadge = $("statusBadge");
+    const meta = $("meta");
+    const hint = $("hint");
+    const requestLine = $("requestLine");
+    const output = $("output");
+    const widgetFrame = $("widgetFrame");
+    const widgetEmpty = $("widgetEmpty");
+
+    function buildUrl() {
+      const url = new URL(apiUrlInput.value.trim(), window.location.href);
+      if (searchInput.value.trim()) url.searchParams.set("q", searchInput.value.trim());
+      if (sortInput.value) url.searchParams.set("sort", sortInput.value);
+      if (Number(pageInput.value) > 1) url.searchParams.set("page", pageInput.value);
+      return url;
+    }
+
+    function setStatus(text, kind) {
+      statusBadge.textContent = text;
+      statusBadge.className = "badge" + (kind ? " " + kind : "");
+    }
+
+    function showHint(message) {
+      hint.textContent = message;
+      hint.hidden = !message;
+    }
+
+    function hintForStatus(status, payload) {
+      if (status === 401) {
+        return "The server rejected this key. It must match API_KEY in your .env exactly, and .env must be saved.";
+      }
+      if (status === 500 && payload && payload.error) {
+        return payload.error;
+      }
+      if (status === 404) {
+        return "Not found. Check the URL path (for example /api/items or /api/items/1).";
+      }
+      if (status === 405) {
+        return "The API only accepts GET requests.";
+      }
+      return "";
+    }
+
+    async function sendRequest() {
+      showHint("");
+      let url;
+      try {
+        url = buildUrl();
+      } catch (e) {
+        setStatus("Invalid URL", "err");
+        meta.textContent = "";
+        output.textContent = "The API URL is not valid: " + e.message;
+        return;
+      }
+
+      const key = apiKeyInput.value.trim();
+      sendBtn.disabled = true;
+      setStatus("Sending...", "");
+      meta.textContent = "";
+      requestLine.textContent = "GET " + url.toString() +
+        (key ? "  (X-API-Key header: " + key.length + " characters)" : "  (no X-API-Key header)");
+      output.textContent = "";
+
+      const started = performance.now();
+      try {
+        const headers = {};
+        if (key) headers["X-API-Key"] = key;
+
+        const response = await fetch(url.toString(), { method: "GET", headers, mode: "cors" });
+        const elapsed = Math.round(performance.now() - started);
+        const raw = await response.text();
+
+        let payload = null;
+        let pretty = raw;
+        try {
+          payload = JSON.parse(raw);
+          pretty = JSON.stringify(payload, null, 2);
+        } catch (e) { /* not JSON, show raw text */ }
+
+        setStatus(response.status + " " + (response.statusText || ""), response.ok ? "ok" : "err");
+
+        const parts = [elapsed + " ms"];
+        if (payload && Array.isArray(payload.items)) parts.push(payload.items.length + " items");
+        if (payload && Array.isArray(payload.plans)) parts.push(payload.plans.length + " plans");
+        meta.textContent = parts.join(" · ");
+
+        showHint(response.ok ? "" : hintForStatus(response.status, payload));
+        output.textContent = pretty || "(empty response)";
+      } catch (error) {
+        setStatus("Request failed", "err");
+        meta.textContent = Math.round(performance.now() - started) + " ms";
+        showHint(
+          "The browser could not reach the API. Check that the API server is running " +
+          "(php -S localhost:8080 -t public backend/router.php), and that this page is opened from " +
+          "an origin listed in CORS_ALLOWED_ORIGINS in .env (currently expected: http://localhost:5500)."
+        );
+        output.textContent = String(error);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function showWidget() {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        setStatus("Key needed", "err");
+        showHint("Enter an API key before loading the widget.");
+        apiKeyInput.focus();
+        return;
+      }
+
+      const base = new URL(apiUrlInput.value.trim(), window.location.href);
+      const widgetSrc = base.origin + "/widget/gymtrack-widget.js";
+      const listUrl = base.origin + "/api/items";
+
+      // The widget reads its key from its own script tag, so each key gets a fresh frame.
+      const close = "<" + "/script>";
+      const doc =
+        "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">" +
+        "<style>body{margin:0;padding:16px;background:#111;}</style></head><body>" +
+        "<script src=\"" + widgetSrc + "\" data-api-url=\"" + listUrl +
+        "\" data-api-key=\"" + key.replace(/&/g, "&amp;").replace(/"/g, "&quot;") + "\">" + close +
+        "</body></html>";
+
+      widgetFrame.srcdoc = doc;
+      widgetFrame.hidden = false;
+      widgetEmpty.hidden = true;
+      widgetFrame.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function clearAll() {
+      apiKeyInput.value = "";
+      searchInput.value = "";
+      sortInput.value = "";
+      pageInput.value = "1";
+      setStatus("No request yet", "");
+      meta.textContent = "";
+      requestLine.textContent = "";
+      showHint("");
+      output.textContent = "Send a request to see the response here.";
+      widgetFrame.hidden = true;
+      widgetFrame.removeAttribute("srcdoc");
+      widgetEmpty.hidden = false;
+    }
+
+    function useEndpoint(path) {
+      const base = new URL(apiUrlInput.value.trim() || "http://localhost:8080", window.location.href);
+      apiUrlInput.value = base.origin + path;
+    }
+    $("itemsBtn").addEventListener("click", () => useEndpoint("/api/items"));
+    $("pricingBtn").addEventListener("click", () => useEndpoint("/api/pricing"));
+
+    toggleKey.addEventListener("click", () => {
+      const showing = apiKeyInput.type === "text";
+      apiKeyInput.type = showing ? "password" : "text";
+      toggleKey.textContent = showing ? "Show" : "Hide";
+      toggleKey.setAttribute("aria-pressed", String(!showing));
+    });
+
+    sendBtn.addEventListener("click", sendRequest);
+    widgetBtn.addEventListener("click", showWidget);
+    clearBtn.addEventListener("click", clearAll);
+
+    [apiKeyInput, apiUrlInput, searchInput, pageInput].forEach((el) => {
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") sendRequest();
+      });
+    });
+  </script>
+</body>
+</html>
