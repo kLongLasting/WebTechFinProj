@@ -12,7 +12,7 @@ A framework-free, embeddable JavaScript widget that displays exercise records fr
 
 ## Actual GymTrack database mapping
 
-This widget uses the `exercises` table from `small_gym_db.sql`, which contains:
+This widget uses the `exercises` table from `312team-mulong-mid.sql`, which contains:
 
 - `exercise_id`
 - `exercise_name`
@@ -165,7 +165,7 @@ Copy `.env.example` (project root) to `.env` and fill it in. `.env` is already l
 
 ```text
 DB_HOST=localhost
-DB_NAME=small_gym_db
+DB_NAME=312team-mulong-mid
 DB_USER=root
 DB_PASS=
 API_KEY=replace-with-a-long-random-key

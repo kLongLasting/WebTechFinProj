@@ -87,12 +87,18 @@ try {
                     ON m.membership_type_id = mt.membership_type_id
                     ORDER BY m.name ASC";
 
-            $result = $conn->query($sql);
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) {
+                throw new mysqli_sql_exception("Could not prepare the member list query.");
+            }
+            $stmt->execute();
+            $result = $stmt->get_result();
             $members = [];
 
             while ($row = $result->fetch_assoc()) {
                 $members[] = $row;
             }
+            $stmt->close();
 
             echo json_encode([
                 "success" => true,

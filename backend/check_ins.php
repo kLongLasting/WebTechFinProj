@@ -110,12 +110,18 @@ try {
                 ORDER BY c.checkin_date DESC, c.time_in DESC
             ";
 
-            $result = $conn->query($sql);
+            $stmt = $conn->prepare($sql);
+            if (!$stmt) {
+                sendError(500, "Could not prepare the check-in list query.");
+            }
+            $stmt->execute();
+            $result = $stmt->get_result();
             $checkins = [];
 
             while ($row = $result->fetch_assoc()) {
                 $checkins[] = $row;
             }
+            $stmt->close();
 
             echo json_encode([
                 "success" => true,

@@ -15,7 +15,7 @@ function db_config_error(string $logMessage, string $clientMessage): never
 $dbHost = (string) env('DB_HOST', 'localhost');
 $dbUser = (string) env('DB_USER', '');
 $dbPass = (string) env('DB_PASS', '');
-$dbName = (string) env('DB_NAME', '');
+$dbName = (string) env('DB_NAME', '312team-mulong-mid');
 
 if ($dbUser === '' || $dbName === '') {
     db_config_error(

@@ -14,12 +14,18 @@ try {
                 FROM exercises
                 ORDER BY exercise_name ASC";
 
-        $result = $conn->query($sql);
+        $stmt = $conn->prepare($sql);
+        if (!$stmt) {
+            throw new mysqli_sql_exception("Could not prepare the exercise list query.");
+        }
+        $stmt->execute();
+        $result = $stmt->get_result();
         $exercises = [];
 
         while ($row = $result->fetch_assoc()) {
             $exercises[] = $row;
         }
+        $stmt->close();
 
         echo json_encode([
             "success" => true,

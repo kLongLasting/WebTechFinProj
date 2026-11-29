@@ -76,12 +76,18 @@ if (!$db instanceof mysqli) {
 }
 
 try {
-    $result = $db->query(
+    $stmt = $db->prepare(
         'SELECT membership_type_id, type_name, price, duration_days
          FROM membership_types
          ORDER BY duration_days ASC, membership_type_id ASC'
     );
+    if (!$stmt) {
+        throw new RuntimeException('Could not prepare the membership type query.');
+    }
+    $stmt->execute();
+    $result = $stmt->get_result();
     if (!$result) {
+        $stmt->close();
         throw new RuntimeException('Could not read membership types.');
     }
 
@@ -89,7 +95,7 @@ try {
     while ($row = $result->fetch_assoc()) {
         $rows[] = $row;
     }
-    $result->free();
+    $stmt->close();
 
     // The shortest plan is the baseline used to work out how much longer plans save.
     $baselinePerMonth = null;

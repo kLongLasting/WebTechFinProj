@@ -24,7 +24,22 @@ $sql = "
     ORDER BY last_reported_at DESC
 ";
 
-$result = $conn->query($sql);
+$stmt = $conn->prepare($sql);
+
+if (!$stmt || !$stmt->execute()) {
+    http_response_code(500);
+    echo json_encode([
+        "success" => false,
+        "message" => "Could not retrieve membership queue reports."
+    ]);
+    if ($stmt) {
+        $stmt->close();
+    }
+    $conn->close();
+    exit;
+}
+
+$result = $stmt->get_result();
 
 if (!$result) {
     http_response_code(500);
@@ -32,6 +47,7 @@ if (!$result) {
         "success" => false,
         "message" => "Could not retrieve membership queue reports."
     ]);
+    $stmt->close();
     $conn->close();
     exit;
 }
@@ -59,6 +75,6 @@ echo json_encode([
     "reports" => $reports
 ]);
 
-$result->free();
+$stmt->close();
 $conn->close();
 ?>

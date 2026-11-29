@@ -1,5 +1,5 @@
 -- Only for a database you ALREADY imported before this change.
--- A fresh import of small_gym_db.sql already includes these columns.
+-- A fresh import of 312team-mulong-mid.sql already includes these columns.
 -- Select your database in phpMyAdmin first (the one named in DB_NAME in .env), then run this.
 
 ALTER TABLE exercises
@@ -10,7 +10,9 @@ ALTER TABLE exercises
 UPDATE exercises
 SET created_at = DATE_ADD('2026-09-01 08:00:00', INTERVAL (exercise_id - 1) DAY);
 
--- Tables the backend uses that older copies of small_gym_db.sql did not create.
+-- Tables the backend uses that older copies of 312team-mulong-mid.sql did not create.
+SET default_storage_engine = InnoDB;
+
 CREATE TABLE IF NOT EXISTS custom_workouts (
     custom_workout_id INT AUTO_INCREMENT PRIMARY KEY,
     member_id INT NOT NULL,
@@ -23,7 +25,7 @@ CREATE TABLE IF NOT EXISTS custom_workouts (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (member_id) REFERENCES members(member_id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS membership_queue_reports (
     client_id VARCHAR(64) PRIMARY KEY,
@@ -31,4 +33,4 @@ CREATE TABLE IF NOT EXISTS membership_queue_reports (
     pending_memberships_js INT DEFAULT NULL,
     pending_memberships_db INT DEFAULT NULL,
     last_reported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
