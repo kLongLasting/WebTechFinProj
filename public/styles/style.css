@@ -1,510 +1,145 @@
-html {
-    min-height: 100%;
-    scroll-behavior: smooth;
-}
-
-body {
-    margin: 0;
-    padding: 0;
-    min-height: 100vh;
-    width: 100%;
-
-    background-image: url("../Images/GymImage.jpg");
+/* Login page — same card, fields, and gold button as the membership form */
+#login-section {
+    color: white;
+    background-image: url(../Images/BackgroundImage2.jpg);
+    background-repeat: no-repeat;
     background-size: cover;
     background-position: center center;
-    background-repeat: no-repeat;
     background-attachment: fixed;
-
-    background-color: black;
-    font-family: Arial, Helvetica, sans-serif;
-}
-
-*, *::before, *::after {
-    box-sizing: border-box;
-}
-
-/* NAVIGATION BAR SECTION */
-header {
-    background-color: black;
-    position: fixed;
-    top: 0;
-    z-index: 1030;
-    width: 100%;
-    box-shadow: 2px 2px 8px rgb(0, 0,0, 0.3);
-}
-
-.navbar {
-    display: flex;
-    align-items: center;
-    padding: 0 clamp(8px, 2vw, 30px);
-    box-sizing: border-box;
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow: hidden;
-}
-
-#navbar-title {
-    color: white;
-    font-weight: bold;
-}
-
-.navbar a {
-    text-decoration: none;
-    color: white;
-}
-
-.navbar-list {
-    display: flex;
-    align-items: center;
-    list-style: none;
-    gap: clamp(6px, 3vw, 100px); /* adjust */
-    flex: 1;
-    justify-content: space-evenly;
-    flex-wrap: nowrap;
+    min-height: 100vh;
     margin: 0;
-    padding: 0;
-    min-width: 0;
-}
-
-.navbar img {
-    height: auto;
-    width: clamp(20px, 4vw, 40px);
-    flex-shrink: 1;
-    min-width: 0;
-    margin: 10px;
-    border-radius: 50px;
-}
-
-.navbar-item {
-    list-style: none;
-    font-size: clamp(10px, 1.4vw, 12px); /* adjust */
-    font-weight: bold;
-    white-space: nowrap;
-    flex-shrink: 1;
-    min-width: 0;
-}
-
-.navbar a:hover {
-    color: grey;
-}
-
-.navbar a.active {
-    color: #f5b301;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-}
-
-/* Toast notifications */
-.toast-container {
-    position: fixed;
-    top: 80px;
-    right: 20px;
-    z-index: 3000;
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    padding: 110px 24px 40px;
+    box-sizing: border-box;
 }
 
-.toast {
-    max-width: 320px;
-    padding: 12px 18px;
-    border-radius: 10px;
+.login-card {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 30px;
+    box-sizing: border-box;
+    border: 1px solid #414141;
+    border-radius: 18px;
+    background: #171717;
     color: white;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+    animation: fade-up 0.8s cubic-bezier(.69, .21, .12, 1.09);
+    transform-origin: bottom;
+}
+
+.login-card h1 {
+    margin: 0 0 8px;
+    padding: 0;
+    font-size: 25px;
+    font-weight: bold;
+    text-align: left;
+    animation: none;
+}
+
+.login-subtitle {
+    margin: 0 0 20px;
+    color: #c7c7c7;
     font-size: 14px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-    opacity: 0;
-    transform: translateX(20px);
-    transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.toast.show {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-.toast-success {
-    background: #166534;
-}
-
-.toast-error {
-    background: #d63031;
-}
-
-/* Loading overlay */
-#loading-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(255, 255, 255, 0.7);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 2500;
-}
-
-#loading-overlay.active {
-    display: flex;
-}
-
-.spinner {
-    width: 44px;
-    height: 44px;
-    border: 4px solid rgba(0, 0, 0, 0.15);
-    border-top-color: #111;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
-/* BODY SECTION */
-#home {
-    display: flex;
-    flex-wrap: wrap;
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-    align-items: center;
-    height: 870px;
-    width: 100%;
-    overflow: hidden;
-    position: relative;
-}
-
-#home h1 {
-    color: white;
-    font-size: clamp(24px, 2.917vw, 56px);
-    font-weight: bolder;
-    padding: 25px;
-    animation: fade-up 0.5s cubic-bezier(.56,.36,.77,.55);
-     transform-origin: bottom;
-    position: relative;
-}
-
-#home p {
-    margin: 0;
-    padding: 0 20px;
-    font-size: clamp(14px, 1.2vw, 22px);
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: #f5b301;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
-    animation: fade-up 0.5s cubic-bezier(.56,.36,.77,.55);
-     transform-origin: bottom;
-    position: relative;
-}
-
-#home p::before {
-    content: "";
-    display: block;
-    width: 44px;
-    height: 3px;
-    margin: 0 auto 16px;
-    border-radius: 999px;
-    background-color: #f5b301;
-}
-
-@keyframes fade-up {
-    0% {
-        opacity: 0;
-        transform: translateY(30px) scale(0.9);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0px) scale(1);
-    }
-}
-
-/* CHECK-IN SECTION */
-#check-in {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-
-    min-height: 700px;
-    width: 100%;
-    padding: 40px 16px;
-    overflow: hidden;
-    background-color: transparent;
-}
-
-#check-in-container {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-
-    width: min(100%, 800px);
-    padding: clamp(16px, 3vw, 30px);
-    margin: 20px 0;
-
-    background-color: rgba(30, 30, 30, 0.34);
-    border: 1px solid rgba(255, 255, 255, 0.657);
-    border-radius: 20px;
-    box-shadow: 0 0 15px 5px rgb(200, 200, 200);
-}
-
-#check-in h1 {
-    width: 100%;
-    margin: 0 0 12px;
-    color: white;
-    font-size: clamp(22px, 3vw, 56px);
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
-
-#check-in-container > p {
-    max-width: 100%;
-    margin: 0 0 24px;
-    padding: 0;
-    color: rgba(255, 255, 255, 0.86);
-    font-size: clamp(12px, 1.1vw, 16px);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     line-height: 1.5;
 }
 
-#check-in-border {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    width: 300px;
-    height: 300px;
-    max-width: 100%;
-    padding: 10px;
-
-    background-color: white;
-    border: 1px solid black;
-    border-radius: 10px;
-    box-shadow: 0 0 10px 2px rgb(148, 148, 148);
+#loginForm {
+    display: grid;
+    gap: 8px;
 }
 
-/* QR CODE CONTAINER */
-#gym-qr-code {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    width: 100%;
-    height: 100%;
-}
-
-/* GENERATED QR CODE */
-#gym-qr-code canvas,
-#gym-qr-code img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-}
-
-/* CHECK-IN STATUS */
-#checkin-status,
-#member-result {
-    width: min(100%, 500px);
-    max-width: 100%;
-    overflow-wrap: anywhere;
-}
-
-#checkin-status {
-    margin: 20px 0 0;
-    font-weight: 600;
-    color: white;
-}
-
-#checkin-status:empty {
-    margin: 0;
-}
-
-#member-result {
-    margin-top: 20px;
-    padding: 14px;
-    border-radius: 6px;
-    background: #eee;
-    color: #222;
-}
-
-#member-result:empty {
-    display: none;
-}
-
-#member-result.success {
-    background: #e1f5e5;
-    color: #17652a;
-}
-
-#member-result.error {
-    background: #fde7e7;
-    color: #9b1515;
-}
-
-/* MEMBERSHIP SECTION */
-#membership-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    min-height: 500px;
-    width: 100%;
-    padding: 40px 20px;
-}
-
-#membership-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-
-    width: clamp(600px, 28vw, 800px);
-    max-width: 100%;
-    padding: 30px;
-    margin: 20px;
-
-    background-color: rgba(30, 30, 30, 0.505);
-    border: 1px solid rgba(255, 255, 255, 0.657);
-    border-radius: 20px;
-    box-shadow: 0 0 15px 5px rgb(200, 200, 200);
-}
-
-#membership-container h1 {
-    color: white;
-    font-size: clamp(22px, 2.917vw, 56px);
+#loginForm > label {
+    margin-top: 5px;
+    font-size: 14px;
     font-weight: bold;
-    padding: 10px;
-    text-align: center;
-    overflow-wrap: anywhere;
 }
 
-#membership-container p {
-    color: white;
-    font-size: clamp(16px, 1.458vw, 36px);
-    text-align: center;
+#loginForm input {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #555;
+    border-radius: 8px;
+    background: white;
+    color: #171717;
+    font: inherit;
+    box-sizing: border-box;
 }
 
-.button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    width: 240px;
-    max-width: 100%;
-    min-height: 50px;
-    padding: 12px 20px;
-    margin: 24px auto 0;
-
-    background: linear-gradient(135deg, #f5b301 0%, #ffd45c 100%);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 999px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    white-space: nowrap;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+#loginForm input:focus {
+    outline: 2px solid #f5b301;
+    outline-offset: 1px;
 }
 
-.button a {
-    text-decoration: none;
-    color: #111;
-    font-weight: 800;
-    font-size: clamp(12px, 1vw, 14px);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.button:hover {
-    background: linear-gradient(135deg, #ffc21a 0%, #ffe17d 100%);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
-    filter: brightness(1.03);
-    transform: translateY(-2px);
+#loginForm button[type="submit"] {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: #f5b301;
+    color: #171717;
+    font: inherit;
+    font-weight: bold;
     cursor: pointer;
 }
 
-.button:active {
-    transform: translateY(0);
+#loginForm button[type="submit"]:hover {
+    filter: brightness(0.9);
 }
 
-.button:focus-within {
-    outline: 3px solid white;
-    outline-offset: 3px;
+#loginForm .form-message {
+    min-height: 18px;
+    margin: 2px 0;
+    font-size: 13px;
+    line-height: 1.4;
 }
 
-/* TABLETS */
-@media (max-width: 768px) {
-    #home {
+#loginForm .form-message.error {
+    color: #ff8b8b;
+}
+
+@media screen and (max-width: 600px) {
+    #login-section {
         background-attachment: scroll;
+        align-items: flex-start;
+        padding: 85px 16px 24px;
     }
 
-    #check-in {
-        min-height: auto;
-        padding: 100px 20px 50px;
+    .login-card {
+        max-width: 480px;
+        padding: 24px 18px;
     }
 
-    #check-in-container {
-        width: 100%;
-        max-width: 500px;
-        padding: 24px 20px;
-        margin: 0;
+    .login-card h1 {
+        font-size: 22px;
     }
 
-    #check-in-border {
-        width: 260px;
-        height: 260px;
-    }
-}
-
-@media (max-width: 640px) {
-    #membership-container {
-        padding: 30px 15px;
+    .login-subtitle {
+        font-size: 13px;
+        margin-bottom: 16px;
     }
 
-    #membership-text {
-        width: 100%;
-        margin: 10px 0;
-        padding: 20px;
+    #loginForm input {
+        padding: 11px;
+        font-size: 16px;
+    }
+
+    #loginForm button[type="submit"] {
+        min-height: 44px;
     }
 }
 
-@media (max-width: 480px) {
-    #check-in {
-        padding: 90px 14px 40px;
+@media screen and (max-width: 380px) {
+    #login-section {
+        padding: 80px 12px 20px;
     }
 
-    #check-in-container {
+    .login-card {
         padding: 22px 14px;
-        border-radius: 16px;
-        box-shadow: 0 0 10px 2px rgb(200, 200, 200);
-    }
-
-    #check-in h1 {
-        font-size: clamp(20px, 6vw, 28px);
-        white-space: normal;
-    }
-
-    #check-in-container > p {
-        font-size: 14px;
-        margin-bottom: 20px;
-        letter-spacing: 0.08em;
-    }
-
-    #check-in-border {
-        width: min(220px, 100%);
-        height: auto;
-        aspect-ratio: 1 / 1;
-        padding: 8px;
-    }
-
-    #checkin-status,
-    #member-result {
-        font-size: 14px;
     }
 }

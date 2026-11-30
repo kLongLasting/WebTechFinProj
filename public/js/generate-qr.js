@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Automatically use the current host, protocol, and port.
-    const qrURL = new URL("./index.html", window.location.href).href;
+    const qrURL = new URL("./home.html", window.location.href).href;
 
     console.log("GymTrack QR URL:", qrURL);
 

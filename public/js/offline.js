@@ -14,7 +14,7 @@
 
   retryButton.addEventListener("click", () => {
     if (navigator.onLine) {
-      window.location.href = "index.html";
+      window.location.href = "home.html";
     } else {
       statusText.textContent =
         "Still offline. Please check your connection and try again.";

@@ -17,12 +17,16 @@
         <nav class="navbar">
             <p id="navbar-title">GymTrack</p>
             <ul class="navbar-list">
-                <li class="navbar-item"><a href="index.html">Home</a></li>
+                <li class="navbar-item"><a href="home.html">Home</a></li>
                 <li class="navbar-item"><a href="membership.html">Membership</a></li>
                 <li class="navbar-item"><a href="progress.html">Progress</a></li>
                 <li class="navbar-item"><a href="workout.html">Workouts</a></li>
             </ul>
-            <img src="Images/UserProfile.jpeg" alt="user-profile">
+            <div class="user-profile">
+                <a href="index.html">
+                    <img src="Images/UserProfile.jpeg" alt="user-profile">
+                </a>
+            </div>
         </nav>
     </header>
 
@@ -121,6 +125,20 @@
             <label for="expiration_date">Expiration Date</label>
             <input type="date" id="expiration_date"
                    name="expiration_date" readonly required>
+
+            <label for="password">Create Password</label>
+            <div class="password-container">
+                <input type="password" id="password" name="password" minlength="8" maxlength="72" autocomplete="new-password"
+                    placeholder="Enter at least 8 characters" required>
+                <button type="button" class="toggle-password" data-target="password">Show</button>
+            </div>
+            
+            <label for="confirm_password">Confirm Password</label>
+            <div class="password-container">
+                <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="72"
+                    autocomplete="new-password" placeholder="Re-enter your password" required>
+                <button type="button" class="toggle-password" data-target="confirm_password">Show</button>
+            </div>
 
             <p id="formMessage" role="status" aria-live="polite"></p>
 
