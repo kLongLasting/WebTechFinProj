@@ -17,6 +17,19 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
+    document.querySelectorAll(".toggle-password").forEach(button => {
+        button.addEventListener("click", () => {
+            const input = document.getElementById(button.dataset.target);
+
+            if (!input) return;
+
+            const isPassword = input.type === "password";
+
+            input.type = isPassword ? "text" : "password";
+            button.textContent = isPassword ? "Hide" : "Show";
+        });
+    });
+
     const planDetails = {
         Promo: "Promo — ₱1,500/Month",
         Regular: "Regular — ₱1,750/Month",
@@ -496,6 +509,15 @@ async function reportPendingMemberships() {
         message.className = "";
 
         if (!form.reportValidity()) return;
+
+        const password = form.elements["password"].value;
+        const confirmPassword = form.elements["confirm_password"].value;
+
+        if (password !== confirmPassword) {
+            message.textContent = "Passwords do not match.";
+            message.className = "error";
+            return;
+        }
 
         if (!allowedPlans.includes(planInput.value)) {
             message.textContent = "Please select a membership plan.";

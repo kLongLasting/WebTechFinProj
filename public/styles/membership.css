@@ -548,6 +548,46 @@ body.modal-open {
     padding: 10px 16px;
     overflow-wrap: anywhere;
 }
+/* PASSWORD FIELDS */
+.password-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.password-container input {
+    flex: 1;
+    width: calc(100% - 65px) !important;
+    min-width: 0;
+}
+
+.password-container .toggle-password {
+    flex-shrink: 0;
+    padding: 12px 14px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #f5f5f5;
+    color: #171717;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+#formMessage {
+    min-height: 18px;
+    margin: 2px 0;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+#formMessage.error {
+    color: #ff8b8b;
+}
+
+#formMessage.success {
+    color: #86efac;
+}
 
 @media (max-width:480px) { 
     .membership-dialog { 

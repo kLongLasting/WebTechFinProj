@@ -1,3 +1,4 @@
+
 <?php
 header("Content-Type: application/json; charset=utf-8");
 
@@ -25,6 +26,7 @@ if (!is_array($input)) {
     ]);
 }
 
+// Retrieve registration fields.
 $fullName = trim($input["full_name"] ?? "");
 $address = trim($input["address"] ?? "");
 $contactNo = trim($input["contact_no"] ?? "");
@@ -33,12 +35,17 @@ $membershipType = trim($input["membership_type"] ?? "");
 $startingDate = $input["starting_date"] ?? "";
 $offlineId = trim($input["offline_id"] ?? "");
 
+// Retrieve password fields.
+$password = $input["password"] ?? "";
+$confirmPassword = $input["confirm_password"] ?? "";
+
 $allowedPlans = [
     "Promo" => 1,
     "Regular" => 1,
     "Premium" => 1
 ];
 
+// Validate required membership fields.
 if (
     $fullName === "" ||
     $address === "" ||
@@ -52,6 +59,34 @@ if (
     ]);
 }
 
+// Validate password data types.
+if (
+    !is_string($password) ||
+    !is_string($confirmPassword)
+) {
+    respond(422, [
+        "success" => false,
+        "message" => "Invalid password format."
+    ]);
+}
+
+// Validate password length.
+if (strlen($password) < 8 || strlen($password) > 72) {
+    respond(422, [
+        "success" => false,
+        "message" => "Password must be between 8 and 72 characters."
+    ]);
+}
+
+// Validate password confirmation.
+if ($password !== $confirmPassword) {
+    respond(422, [
+        "success" => false,
+        "message" => "Passwords do not match."
+    ]);
+}
+
+// Validate field lengths.
 if (
     strlen($fullName) > 150 ||
     strlen($address) > 255 ||
@@ -64,6 +99,7 @@ if (
     ]);
 }
 
+// Validate contact numbers.
 $phonePattern = '/^[0-9+() -]{7,20}$/';
 
 if (
@@ -107,6 +143,16 @@ $expirationDate = $date
 
 $membershipTypeId = $allowedPlans[$membershipType];
 
+// Generate a secure password hash.
+$passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+if ($passwordHash === false) {
+    respond(500, [
+        "success" => false,
+        "message" => "Could not securely process the password."
+    ]);
+}
+
 // Validate the optional idempotency key.
 if ($offlineId !== "") {
     if (
@@ -121,11 +167,13 @@ if ($offlineId !== "") {
 }
 
 try {
-    // If this request was already processed, report success without
-    // inserting another member.
+    // Check whether this offline registration was already processed.
     if ($offlineId !== "") {
         $check = $conn->prepare(
-            "SELECT member_id, qr_token FROM members WHERE offline_id = ?"
+            "SELECT member_id, qr_token
+             FROM members
+             WHERE offline_id = ?
+             LIMIT 1"
         );
 
         $check->bind_param("s", $offlineId);
@@ -137,17 +185,22 @@ try {
         if ($existing) {
             $qrToken = $existing["qr_token"];
 
+            // Repair a missing QR token if necessary.
             if (empty($qrToken)) {
                 $qrToken = bin2hex(random_bytes(32));
 
                 $update = $conn->prepare(
-                    "UPDATE members SET qr_token = ? WHERE member_id = ?"
+                    "UPDATE members
+                     SET qr_token = ?
+                     WHERE member_id = ?"
                 );
+
                 $update->bind_param(
                     "si",
                     $qrToken,
                     $existing["member_id"]
                 );
+
                 $update->execute();
                 $update->close();
             }
@@ -162,43 +215,49 @@ try {
         }
     }
 
+    // Generate a unique QR token.
     $qrToken = bin2hex(random_bytes(32));
 
+    // Insert the new member and password hash.
     $sql = "INSERT INTO members
-    (name, address, contact_no, emergency_contact_no,
-     membership_type_id, starting_date, expiration_date,
-     offline_id, qr_token)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        (name, address, contact_no, emergency_contact_no,
+         membership_type_id, starting_date, expiration_date,
+         offline_id, qr_token, password_hash)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     $stmt = $conn->prepare($sql);
 
     $stmt->bind_param(
-    "ssssissss",
-    $fullName,
-    $address,
-    $contactNo,
-    $emergencyContact,
-    $membershipTypeId,
-    $startingDate,
-    $expirationDate,
-    $offlineId,
-    $qrToken
+        "ssssisssss",
+        $fullName,
+        $address,
+        $contactNo,
+        $emergencyContact,
+        $membershipTypeId,
+        $startingDate,
+        $expirationDate,
+        $offlineId,
+        $qrToken,
+        $passwordHash
     );
 
     $stmt->execute();
+
     $memberId = $conn->insert_id;
+
     $stmt->close();
 
     respond(201, [
-    "success" => true,
-    "message" => "Membership registered successfully.",
-    "member_id" => $memberId,
-    "qr_token" => $qrToken,
-    "duplicate" => false
+        "success" => true,
+        "message" => "Membership registered successfully.",
+        "member_id" => $memberId,
+        "qr_token" => $qrToken,
+        "duplicate" => false
     ]);
-    
+
 } catch (mysqli_sql_exception $e) {
-    // Handle a duplicate offline registration caused by concurrent retries.
+
+    // Handle duplicate offline registrations caused by concurrent retries.
     if ($offlineId !== "" && (int) $e->getCode() === 1062) {
         try {
             $check = $conn->prepare(
@@ -222,14 +281,17 @@ try {
                     $qrToken = bin2hex(random_bytes(32));
 
                     $update = $conn->prepare(
-                        "UPDATE members SET qr_token = ?
+                        "UPDATE members
+                         SET qr_token = ?
                          WHERE member_id = ?"
                     );
+
                     $update->bind_param(
                         "si",
                         $qrToken,
                         $existing["member_id"]
                     );
+
                     $update->execute();
                     $update->close();
                 }
@@ -242,6 +304,7 @@ try {
                     "duplicate" => true
                 ]);
             }
+
         } catch (Throwable $lookupError) {
             error_log(
                 "Offline membership duplicate lookup error: " .
@@ -260,6 +323,7 @@ try {
     ]);
 
 } catch (Throwable $e) {
+
     error_log(
         "Membership registration error: " . $e->getMessage()
     );
@@ -269,4 +333,3 @@ try {
         "message" => "Unable to save membership. Please try again."
     ]);
 }
-
