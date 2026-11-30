@@ -45,6 +45,7 @@ CREATE TABLE members (
     expiration_date DATE NOT NULL,
     membership_type_id INT NOT NULL,
     offline_id VARCHAR(100) NULL UNIQUE,
+    password_hash VARCHAR(255) NULL,
     FOREIGN KEY (membership_type_id)
         REFERENCES membership_types(membership_type_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
