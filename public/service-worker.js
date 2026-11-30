@@ -1,9 +1,10 @@
 
-const CACHE_NAME = "gymtrack-v9";
+const CACHE_NAME = "gymtrack-v10";
 
 const APP_FILES = [
   "./",
   "./index.html",
+  "./home.html",
   "./membership.html",
   "./progress.html",
   "./workout.html",
@@ -30,9 +31,11 @@ const APP_FILES = [
   "./js/progress-stats.js",
   "./js/offline.js",
   "./js/offline-db.js",
+  "./js/login.js",
 
   // CSS
   "./styles/style.css",
+  "./styles/home.css",
   "./styles/membership.css",
   "./styles/create_membership.css",
   "./styles/progress.css",
