@@ -1,8 +1,7 @@
-
 const DB_NAME = "GymTrackOffline";
 const MEMBERSHIP_STORE = "membershipRequests";
 const WORKOUT_STORE = "workoutSessions";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 function openDatabase() {
     return new Promise((resolve, reject) => {

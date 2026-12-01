@@ -3,12 +3,12 @@ session_start();
 
 require_once __DIR__ . '/db.php';
 
-if (!isset($_SESSION['user_id'])) {
+if (empty($_SESSION['logged_in']) || empty($_SESSION['member_id'])) {
     http_response_code(401);
     exit('Unauthorized.');
 }
 
-$user_id = (int) $_SESSION['user_id'];
+$member_id = (int) $_SESSION['member_id'];
 $photo_id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$photo_id || $photo_id < 1) {
@@ -19,10 +19,10 @@ if (!$photo_id || $photo_id < 1) {
 $stmt = $conn->prepare("
     SELECT file_name
     FROM progress_photos
-    WHERE photo_id = ? AND user_id = ?
+    WHERE photo_id = ? AND member_id = ?
 ");
 
-$stmt->bind_param("ii", $photo_id, $user_id);
+$stmt->bind_param("ii", $photo_id, $member_id);
 $stmt->execute();
 
 $result = $stmt->get_result();

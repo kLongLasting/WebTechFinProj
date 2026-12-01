@@ -189,8 +189,8 @@
     return values.reduce((total, value) => total + value, 0);
   }
 
-  function updateChart(range) {
-    const totalMinutes = renderChart(store.read(), range) || 0;
+  function updateChart(range, sessions) {
+    const totalMinutes = renderChart(sessions, range) || 0;
     const summary = document.getElementById('activity-summary');
     if (summary) {
       summary.textContent = `${totalMinutes} min in the last ${range} days`;
@@ -294,16 +294,16 @@
     if (summary) {
       summary.textContent = sorted.length
         ? (showAllSessions
-            ? `Showing all ${sorted.length} workout${sorted.length === 1 ? '' : 's'}`
-            : `Last ${recent.length} of ${sorted.length} workout${sorted.length === 1 ? '' : 's'}`)
+          ? `Showing all ${sorted.length} workout${sorted.length === 1 ? '' : 's'}`
+          : `Last ${recent.length} of ${sorted.length} workout${sorted.length === 1 ? '' : 's'}`)
         : '';
     }
 
     if (empty) empty.hidden = recent.length > 0;
   }
 
-  function render() {
-    const sessions = store.read();
+  async function render() {
+    const sessions = await store.read();
     const now = new Date();
 
     const daySet = new Set(sessions.map((s) => dayKey(new Date(s.finishedAt))));
@@ -356,42 +356,50 @@
     renderRecent(sessions);
 
     const rangeSelect = document.getElementById('chart-range');
-    updateChart(Number(rangeSelect && rangeSelect.value) || 7);
+    updateChart(Number(rangeSelect && rangeSelect.value) || 7, sessions);
 
     const empty = document.getElementById('progress-empty');
     if (empty) empty.hidden = sessions.length > 0;
   }
 
+  function refresh() {
+    return render().catch(error => {
+      console.error('Unable to load workout history:', error);
+    });
+  }
+
   const rangeSelect = document.getElementById('chart-range');
   if (rangeSelect) {
     rangeSelect.addEventListener('change', () => {
-      updateChart(Number(rangeSelect.value) || 7);
+      refresh();
     });
   }
 
   // Keep the dashboard fresh if a workout finishes in another tab.
   window.addEventListener('storage', (event) => {
-    if (event.key === store.key) render();
+    if (event.key === store.key) refresh();
   });
 
   // Remove a single session from the recent list.
   const recentList = document.getElementById('recent-list');
   if (recentList) {
-    recentList.addEventListener('click', (event) => {
-      const button = event.target.closest('.recent-delete');
-      if (!button) return;
+    recentList.addEventListener('click', async (event) => {
+      try {
+        const button = event.target.closest('.recent-delete');
+        if (!button) return;
 
-      const item = button.closest('.recent-item');
-      const name = item.querySelector('.recent-name').textContent;
+        const item = button.closest('.recent-item');
+        const name = item.querySelector('.recent-name').textContent;
 
-      if (!window.confirm(`Delete "${name}" from your history?`)) return;
-      if (!store.remove(button.getAttribute('data-session-id'))) return;
+        if (!window.confirm(`Delete "${name}" from your history?`)) return;
+        if (!(await store.remove(button.getAttribute('data-session-id')))) return;
 
-      render();
+        await refresh();
 
-      if (typeof showToast === 'function') {
-        showToast('Workout removed from history');
-      }
+        if (typeof showToast === 'function') {
+          showToast('Workout removed from history');
+        }
+      } catch (error) { console.error('Unable to remove workout:', error); }
     });
   }
 
@@ -399,28 +407,31 @@
   if (toggleHistoryBtn) {
     toggleHistoryBtn.addEventListener('click', () => {
       showAllSessions = !showAllSessions;
-      renderRecent(store.read());
+      refresh();
     });
   }
 
   const clearHistoryBtn = document.getElementById('clear-history-btn');
   if (clearHistoryBtn) {
-    clearHistoryBtn.addEventListener('click', () => {
-      const count = store.read().length;
-      if (count === 0) return;
+    clearHistoryBtn.addEventListener('click', async () => {
+      try {
+        const count = (await store.read()).length;
+        if (count === 0) return;
 
-      const label = `Clear all ${count} workout${count === 1 ? '' : 's'} from your history? This cannot be undone.`;
-      if (!window.confirm(label)) return;
+        const label = `Clear all ${count} workout${count === 1 ? '' : 's'} from your history? This cannot be undone.`;
+        if (!window.confirm(label)) return;
 
-      store.clear();
-      showAllSessions = false;
-      render();
+        await store.clear();
+        showAllSessions = false;
+        await refresh();
 
-      if (typeof showToast === 'function') {
-        showToast('Workout history cleared');
-      }
+        if (typeof showToast === 'function') {
+          showToast('Workout history cleared');
+        }
+      } catch (error) { console.error('Unable to clear workouts:', error); }
     });
   }
 
-  render();
+  window.addEventListener('workout-history-updated', refresh);
+  refresh();
 })();

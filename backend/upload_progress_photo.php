@@ -6,13 +6,13 @@ header("Content-Type: application/json; charset=UTF-8");
 require_once __DIR__ . '/db.php';
 
 // Check login
-if (!isset($_SESSION['user_id'])) {
+if (empty($_SESSION['logged_in']) || empty($_SESSION['member_id'])) {
     http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Please log in first.']);
     exit;
 }
 
-$user_id = (int) $_SESSION['user_id'];
+$member_id = (int) $_SESSION['member_id'];
 
 // Check uploaded file
 if (!isset($_FILES['photo'])) {
@@ -93,7 +93,7 @@ if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
 // Save photo information in MySQL
 $stmt = $conn->prepare("
     INSERT INTO progress_photos
-    (user_id, file_name, description)
+    (member_id, file_name, description)
     VALUES (?, ?, ?)
 ");
 
@@ -104,7 +104,7 @@ if (!$stmt) {
     exit;
 }
 
-$stmt->bind_param("iss", $user_id, $fileName, $description);
+$stmt->bind_param("iss", $member_id, $fileName, $description);
 
 if ($stmt->execute()) {
     echo json_encode([

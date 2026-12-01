@@ -191,7 +191,7 @@ console.log("Upload result:", result);
 
         } catch (error) {
 
-            emptyMessage.hidden = true;
+            emptyMessage.hidden = false;
             emptyMessage.textContent = error.message;
 
         }
