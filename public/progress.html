@@ -20,6 +20,7 @@
                 <li class="navbar-item"><a href="membership.html">Membership</a></li>
                 <li class="navbar-item"><a href="progress.html">Progress</a></li>
                 <li class="navbar-item"><a href="workout.html">Workouts</a></li>
+                <li class="navbar-item"><a href="../backend/logout.php">Logout</a></li>
             </ul>
             <div class="user-profile">
                 <a href="index.html">
@@ -149,6 +150,86 @@
             <p class="recent-empty" id="recent-empty" hidden>Finish a workout to see it here.</p>
         </div>
 
+
+<!-- Fitness Journey Photo Tracker -->
+<section class="card fitness-journey-section">
+
+    <div class="fitness-journey-header">
+        <div>
+            <h2 class="chart-title">My Fitness Journey</h2>
+            <p>Capture your fitness progress, one step at a time.</p>
+        </div>
+    </div>
+
+    <!-- Upload Form -->
+    <form id="photo-upload-form" enctype="multipart/form-data">
+
+        <div class="photo-upload-area">
+
+            <div class="upload-icon">
+                <span>📸</span>
+            </div>
+
+            <h3>Upload Your Progress Photo</h3>
+
+            <p>
+                Share a photo of your fitness journey.
+                JPG, PNG, or WEBP (Maximum 5MB).
+            </p>
+
+            <label for="progress-photo-input" class="upload-label">
+                Choose Photo
+            </label>
+
+            <input
+                type="file"
+                id="progress-photo-input"
+                name="photo"
+                accept="image/jpeg,image/png,image/webp"
+                required
+                hidden
+            >
+
+            <!-- Selected Image Preview -->
+            <div id="photo-preview-container" hidden>
+                <img id="photo-preview" alt="Selected fitness progress photo">
+                <p id="selected-photo-name"></p>
+            </div>
+
+            <textarea
+                id="photo-description"
+                name="description"
+                maxlength="300"
+                placeholder="Add a note about your fitness journey (optional)..."
+            ></textarea>
+
+            <button type="submit" id="upload-photo-btn">
+                Upload Photo
+            </button>
+
+            <p id="photo-upload-message" aria-live="polite"></p>
+
+        </div>
+
+    </form>
+
+    <!-- Uploaded Photos -->
+    <div class="fitness-gallery-container">
+
+        <h3>My Journey Photos</h3>
+
+        <div id="fitness-photo-gallery" class="fitness-photo-gallery">
+        </div>
+
+        <p id="no-photos-message">
+            You haven't uploaded any fitness journey photos yet.
+        </p>
+
+    </div>
+
+</section>
+
+
            <!-- Popular Workout Routines -->
         <div>
             <div class="routines-header">
@@ -236,6 +317,7 @@
   <script src="js/progress.js"></script>
   <script src="js/progress-stats.js"></script>
   <script src="./js/app.js"></script>
+  <script src="js/progress-photos.js"></script>
 
 </body>
 </html>
