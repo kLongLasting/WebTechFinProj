@@ -973,4 +973,183 @@ header {
     }
 }
 
+/* FITNESS JOURNEY PHOTO TRACKER */
+
+.fitness-journey-section {
+    margin-top: 25px;
+    padding: 25px;
+}
+
+.fitness-journey-header {
+    margin-bottom: 20px;
+}
+
+.fitness-journey-header p {
+    color: #aaa;
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+.photo-upload-area {
+    background: #202020;
+    border: 2px dashed #555;
+    border-radius: 12px;
+    padding: 30px 20px;
+    text-align: center;
+}
+
+.upload-icon {
+    font-size: 35px;
+    margin-bottom: 10px;
+}
+
+.photo-upload-area h3 {
+    color: white;
+    margin-bottom: 10px;
+}
+
+.photo-upload-area p {
+    color: #aaa;
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+.upload-label {
+    display: inline-block;
+    background: #d93636;
+    color: white;
+    padding: 11px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 15px;
+    transition: 0.3s;
+}
+
+.upload-label:hover {
+    background: #a82020;
+}
+
+#photo-preview-container {
+    margin: 15px auto;
+    max-width: 250px;
+}
+
+#photo-preview {
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+#selected-photo-name {
+    color: white;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+#photo-description {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+    min-height: 80px;
+    margin: 15px auto;
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid #555;
+    background: #171717;
+    color: white;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+#upload-photo-btn {
+    background: #d93636;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 25px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+#upload-photo-btn:hover {
+    background: #a82020;
+}
+
+#upload-photo-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#photo-upload-message {
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+.fitness-gallery-container {
+    margin-top: 30px;
+}
+
+.fitness-gallery-container h3 {
+    color: white;
+    margin-bottom: 20px;
+}
+
+.fitness-photo-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 20px;
+}
+
+.fitness-photo-card {
+    background: #202020;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #444;
+}
+
+.fitness-photo-card img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    display: block;
+}
+
+.fitness-photo-info {
+    padding: 12px;
+}
+
+.fitness-photo-info p {
+    color: #ddd;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    margin: 8px 0;
+}
+
+.fitness-photo-date {
+    color: #aaa;
+    font-size: 12px;
+}
+
+.delete-photo-btn {
+    background: #a82020;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+.delete-photo-btn:hover {
+    background: #d93636;
+}
+
+#no-photos-message {
+    color: #aaa;
+    text-align: center;
+    padding: 25px;
+}
+
+
 
