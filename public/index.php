@@ -1,11 +1,5 @@
 <?php
 session_start();
-
-// Prevent access if the user is not logged in
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit;
-}
 ?>
 
 <!DOCTYPE html>
