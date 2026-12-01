@@ -1,3 +1,13 @@
+<?php
+session_start();
+
+// Prevent access if the user is not logged in
+if (!isset($_SESSION['user_id'])) {
+    header("Location: login.php");
+    exit;
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,10 +26,11 @@
         <nav class="navbar">
             <p id="navbar-title">GymTrack</p>
             <ul class="navbar-list">
-                <li class="navbar-item"><a href="index.html">Home</a></li>
+                <li class="navbar-item"><a href="index.php">Home</a></li>
                 <li class="navbar-item"><a href="membership.html">Membership</a></li>
                 <li class="navbar-item"><a href="progress.html">Progress</a></li>
                 <li class="navbar-item"><a href="workout.html">Workouts</a></li>
+                <li class="navbar-item"><a href="../backend/logout.php">Logout</a></li>
             </ul>
             <img src="Images/UserProfile.jpeg" alt="user-profile">
         </nav>
