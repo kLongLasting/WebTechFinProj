@@ -9,7 +9,7 @@ session_start();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="white">
     <title>GymTrack — Login</title>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="icon" type="image/png" href="./Images/icon-192.png">
     <link rel="stylesheet" href="styles/membership.css">
     <link rel="stylesheet" href="styles/style.css">
     <link rel="manifest" href="manifest.json">

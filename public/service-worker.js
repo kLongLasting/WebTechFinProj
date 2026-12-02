@@ -1,9 +1,8 @@
-const CACHE_NAME = "gymtrack-v11";
+const CACHE_NAME = "gymtrack-v12";
 
 const APP_FILES = [
   "./",
   "./admin-dashboard.html",
-  "./favicon.svg",
   "./home.html",
   "./index.php",
   "./manifest.json",
@@ -49,17 +48,19 @@ const APP_FILES = [
 
   // Existing images
   "./Images/BackgroundImage2.jpg",
+  "./Images/cardio.jpg",
   "./Images/GymImage.jpg",
+  "./Images/hiit.jpg",
+  "./Images/icon-192.png",
+  "./Images/icon-512.png",
   "./Images/MembershipImage.png",
+  "./Images/popularworkoutbackground.jpg",
   "./Images/ProgressBackground.jpg",
   "./Images/Qr-Code.png",
-  "./Images/UserProfile.jpeg",
-  "./Images/WorkoutBackground.jpg",
-  "./Images/cardio.jpg",
-  "./Images/hiit.jpg",
-  "./Images/popularworkoutbackground.jpg",
   "./Images/strength.jpg",
   "./Images/strengthandpowerbackground.jpg",
+  "./Images/UserProfile.jpeg",
+  "./Images/WorkoutBackground.jpg",
   "./Images/yoga.jpg"
 ];
 
