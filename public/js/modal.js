@@ -10,32 +10,6 @@ const saveWorkoutBtn = document.getElementById('save-workout-btn');
 
 const INTENSITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
 
-const CUSTOM_WORKOUTS_API =
-  '/312-mulong-midtermproject/backend/custom_workouts.php';
-
-async function saveCustomWorkoutToDatabase(method, workout) {
-  // Temporary demo ID. Replace with your app's actual selected member ID.
-  const memberId = Number(
-    localStorage.getItem('gymtrack:memberId') || 9
-  );
-
-  const response = await fetch(CUSTOM_WORKOUTS_API, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...workout,
-      member_id: memberId
-    })
-  });
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || 'Failed to save workout.');
-  }
-
-  return result.workout;
-}
 // Update the live calorie estimate under the duration and intensity fields.
 function updateKcalEstimate() {
   const estimateEl = document.getElementById('workout-kcal-estimate');
@@ -233,7 +207,11 @@ if (intensityField) {
 }
 
 if (saveWorkoutBtn) {
+  let isSaving = false;
+
   saveWorkoutBtn.addEventListener('click', async () => {
+    if (isSaving) return;
+
     const nameField = document.getElementById('workoutName');
     const nameInput = nameField.value.trim();
     const typeInput = document.getElementById('workoutType').value;
@@ -269,6 +247,7 @@ if (saveWorkoutBtn) {
       return;
     }
 
+    // Quick client-side check; the server enforces this too.
     const duplicate = GymTrackCustomWorkouts.read().some((workout) =>
       workout.id !== editingWorkoutId &&
       String(workout.name || '').trim().toLowerCase() === nameInput.toLowerCase()
@@ -282,95 +261,69 @@ if (saveWorkoutBtn) {
     const workoutGrid = document.querySelector('.workout-grid');
     if (!workoutGrid) return;
 
-    if (editingWorkoutId) {
-      const updatedWorkout = GymTrackCustomWorkouts.update(editingWorkoutId, {
-        name: nameInput,
-        type: typeInput,
-        duration: durationInput,
-        intensity: intensityInput,
-        exercises: customExercises
-      });
+    const payload = {
+      name: nameInput,
+      type: typeInput,
+      duration: durationInput,
+      intensity: intensityInput,
+      exercises: customExercises
+    };
 
-      if (!updatedWorkout) {
-        showToast('That workout could not be found.', 'error');
-        return;
-      }
+    const targetId = editingWorkoutId;
 
-      const oldCard = document.querySelector(`.workout-card[data-id="${editingWorkoutId}"]`);
-      if (oldCard) {
-        const updatedCard = GymTrackCustomWorkouts.createCard(updatedWorkout);
-        oldCard.replaceWith(updatedCard);
+    isSaving = true;
+    saveWorkoutBtn.disabled = true;
+
+    try {
+      let card;
+
+      if (targetId) {
+        // UPDATE: save to the database, then swap the card in place.
+        const updatedWorkout = await GymTrackCustomWorkouts.update(targetId, payload);
+        const oldCard = document.querySelector(`.workout-card[data-id="${targetId}"]`);
+
+        card = GymTrackCustomWorkouts.createCard(updatedWorkout);
+
+        if (oldCard) oldCard.replaceWith(card);
+        else workoutGrid.prepend(card);
 
         // Keep focus on the card after the old edit button is replaced.
-        const updatedEditBtn = updatedCard.querySelector('.edit-workout-btn');
+        const updatedEditBtn = card.querySelector('.edit-workout-btn');
         if (updatedEditBtn) lastTrigger = updatedEditBtn;
+      } else {
+        // CREATE: save to the database, then add the card to the top.
+        const savedWorkout = await GymTrackCustomWorkouts.create(payload);
 
-        updatedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        updatedCard.classList.add('just-added');
-        setTimeout(() => updatedCard.classList.remove('just-added'), 1600);
+        card = GymTrackCustomWorkouts.createCard(savedWorkout);
+        workoutGrid.prepend(card);
       }
 
+      // A category filter would hide the card, so show everything again.
       const allFilter = document.getElementById('filter-all');
       if (allFilter) allFilter.checked = true;
 
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('just-added');
+      setTimeout(() => card.classList.remove('just-added'), 1600);
+
       if (typeof showToast === 'function') {
-        showToast('Workout updated');
+        showToast(targetId ? 'Workout updated' : 'Custom workout added');
       }
 
       resetForm();
       closeModal();
-      return;
+    } catch (error) {
+      console.error('Failed to save custom workout:', error);
+
+      if (error.status === 409) {
+        markInvalid(nameField, error.message);
+      } else if (typeof showToast === 'function') {
+        showToast(error.message || 'Could not save the workout.', 'error');
+      }
+    } finally {
+      isSaving = false;
+      saveWorkoutBtn.disabled = false;
     }
-
-    // Save first so the card survives a reload.
-    // Save the workout to MySQL through the PHP API.
-let savedWorkout;
-
-try {
-  savedWorkout = await saveCustomWorkoutToDatabase('POST', {
-    name: nameInput,
-    type: typeInput,
-    duration: durationInput,
-    intensity: intensityInput,
-    exercises: customExercises,
-    kcal: GymTrackCustomWorkouts.estimateKcal(
-      durationInput,
-      intensityInput
-    )
-  });
-} catch (error) {
-  console.error('Failed to save custom workout:', error);
-
-  if (typeof showToast === 'function') {
-    showToast(error.message || 'Could not save workout to the database.', 'error');
-  }
-
-  return;
-}
-
-// Use the database ID for the new card.
-savedWorkout.id = String(savedWorkout.custom_workout_id);
-
-// Keep a local copy for the existing edit and display features.
-GymTrackCustomWorkouts.save(savedWorkout);
-    const newCard = GymTrackCustomWorkouts.createCard(savedWorkout);
-    workoutGrid.prepend(newCard);
-
-    // A category filter would hide the new card, so show everything again.
-    const allFilter = document.getElementById('filter-all');
-    if (allFilter) allFilter.checked = true;
-
-    // Bring the new card into view and highlight it briefly.
-    newCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    newCard.classList.add('just-added');
-    setTimeout(() => newCard.classList.remove('just-added'), 1600);
-
-    if (typeof showToast === 'function') {
-      showToast('Custom workout added');
-    }
-
-    resetForm();
-    closeModal();
   });
 }
 

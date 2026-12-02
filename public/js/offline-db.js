@@ -167,7 +167,7 @@ async function syncPending() {
 
             try {
                 const response = await fetch(
-                    "/GymTrack/backend/create_membership.php",
+                    "/312-mulong-midtermproject/backend/create_membership.php",
                     {
                         method: "POST",
                         credentials: "same-origin",

@@ -109,6 +109,25 @@ try {
     $_SESSION["member_name"] = $matchedMember["name"];
     $_SESSION["logged_in"] = true;
 
+    $isHttps = !empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off";
+    $cookieOptions = [
+        "expires"  => 0,
+        "path"     => "/",
+        "secure"   => $isHttps,
+        "httponly" => true,
+        "samesite" => "Lax"
+    ];
+
+    if (($input["remember_me"] ?? false) === true) {
+        $cookieOptions["expires"] = time() + (60 * 60 * 24 * 30); // 30 days
+        // Use the name from the database, not the raw user input.
+        setcookie("gymtrack_member_name", (string) $matchedMember["name"], $cookieOptions);
+    } elseif (isset($_COOKIE["gymtrack_member_name"])) {
+        // User unchecked the box: delete the old cookie.
+        $cookieOptions["expires"] = time() - 3600;
+        setcookie("gymtrack_member_name", "", $cookieOptions);
+    }
+
     respond(200, [
         "success" => true,
         "message" => "Login successful.",

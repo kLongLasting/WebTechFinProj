@@ -75,6 +75,25 @@
     outline-offset: 1px;
 }
 
+#loginForm .remember-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: normal;
+    color: #c7c7c7;
+    cursor: pointer;
+}
+
+#loginForm .remember-label input[type="checkbox"] {
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    accent-color: #f5b301;
+}
+
 #loginForm button[type="submit"] {
     width: 100%;
     margin-top: 8px;

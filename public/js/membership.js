@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const DB_NAME = "GymTrackOffline";
     const STORE_NAME = "pendingMemberships";
-    const DB_VERSION = 5;
+    const DB_VERSION = 4;
 
     let databasePromise = null;
 
@@ -362,7 +362,7 @@ async function reportPendingMemberships() {
 
     try {
         const response = await fetch(
-            "/backend/report_pending_memberships.php",
+            "/312-mulong-midtermproject/backend/report_pending_memberships.php",
             {
                 method: "POST",
                 headers: {

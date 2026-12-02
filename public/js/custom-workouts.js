@@ -1,11 +1,15 @@
-// Custom workouts created from the modal, persisted in localStorage.
+// Custom workouts: full CRUD against backend/custom_workouts.php using fetch.
+// The database is the source of truth. `workouts` is only an in-memory cache
+// so the modal can do synchronous lookups (duplicate check, edit prefill).
 (function () {
-  const KEY = 'gymtrack:customWorkouts';
-  const MAX_WORKOUTS = 50;
+  const API_URL = '../backend/custom_workouts.php';
 
-  // kcal per minute, used to estimate calories from intensity.
+  // kcal per minute, used for the live estimate in the modal.
+  // The server recalculates the real value on save.
   const INTENSITY_RATES = { low: 5, medium: 8, high: 12 };
   const INTENSITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
+
+  let workouts = [];
 
   function normalizeIntensity(value) {
     return Object.prototype.hasOwnProperty.call(INTENSITY_RATES, value) ? value : '';
@@ -21,87 +25,99 @@
     return Math.max(1, Math.round(minutes * rate));
   }
 
+  // Convert a server record into the shape the UI uses.
+  function fromServer(row) {
+    return {
+      id: String(row.custom_workout_id),
+      name: String(row.name || 'Custom Workout'),
+      type: String(row.type || 'strength'),
+      duration: Number(row.duration) || 30,
+      intensity: normalizeIntensity(row.intensity),
+      kcal: Number(row.kcal) || 0,
+      exercises: Array.isArray(row.exercises) ? row.exercises : [],
+      createdAt: row.created_at || null,
+      updatedAt: row.updated_at || null
+    };
+  }
+
+  async function request(method, query, body) {
+    const response = await fetch(API_URL + (query || ''), {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (err) {
+      data = null;
+    }
+
+    if (!response.ok || !data || data.success !== true) {
+      const error = new Error((data && data.message) || `Request failed (${response.status})`);
+      error.status = response.status;
+      throw error;
+    }
+
+    return data;
+  }
+
+  // ---- Cache accessors (synchronous) ----
   function read() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
-    } catch (err) {
-      return [];
-    }
+    return workouts.slice();
   }
 
-  function write(list) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(list.slice(-MAX_WORKOUTS)));
-    } catch (err) {
-      // Storage unavailable or full; the card still shows until reload.
-    }
+  // ---- CRUD (asynchronous, hits the database) ----
+  async function load() {
+    const data = await request('GET');
+    workouts = (data.workouts || []).map(fromServer);
+    return read();
   }
 
-  function save(data) {
-    const duration = Math.max(1, Math.round(Number(data.duration) || 30));
-    const intensity = normalizeIntensity(data.intensity);
+  async function create(data) {
+    const result = await request('POST', '', {
+      name: data.name,
+      type: data.type,
+      duration: data.duration,
+      intensity: data.intensity,
+      exercises: data.exercises
+    });
 
-    const workout = {
-      id: 'custom-' + Date.now(),
-      name: String(data.name || 'Custom Workout'),
-      type: String(data.type || 'strength'),
-      duration,
-      intensity,
-      kcal: estimateKcal(duration, intensity),
-      exercises: Array.isArray(data.exercises) ? data.exercises : [],
-      createdAt: new Date().toISOString()
-    };
-
-    write(read().concat(workout));
+    const workout = fromServer(result.workout);
+    workouts.unshift(workout);
     return workout;
   }
 
-  function update(id, data) {
-    if (!id) return null;
+  async function update(id, data) {
+    const result = await request('PUT', `?id=${encodeURIComponent(id)}`, {
+      name: data.name,
+      type: data.type,
+      duration: data.duration,
+      intensity: data.intensity,
+      exercises: data.exercises
+    });
 
-    const list = read();
-    const index = list.findIndex((workout) => workout.id === id);
-    if (index === -1) return null;
+    const workout = fromServer(result.workout);
+    const index = workouts.findIndex((item) => item.id === String(id));
 
-    const existing = list[index];
-    const duration = Math.max(1, Math.round(Number(data.duration) || existing.duration || 30));
-    const intensity = normalizeIntensity(
-      data.intensity !== undefined ? data.intensity : existing.intensity
-    );
+    if (index === -1) workouts.unshift(workout);
+    else workouts[index] = workout;
 
-    const workout = {
-      ...existing,
-      name: String(data.name || existing.name || 'Custom Workout'),
-      type: String(data.type || existing.type || 'strength'),
-      duration,
-      intensity,
-      kcal: estimateKcal(duration, intensity),
-      exercises: Array.isArray(data.exercises) ? data.exercises : existing.exercises,
-      updatedAt: new Date().toISOString()
-    };
-
-    list[index] = workout;
-    write(list);
     return workout;
   }
 
-  function clear() {
-    write([]);
-  }
-
-  function remove(id) {
-    if (!id) return false;
-
-    const list = read();
-    const remaining = list.filter((workout) => workout.id !== id);
-    if (remaining.length === list.length) return false;
-
-    write(remaining);
+  async function remove(id) {
+    await request('DELETE', `?id=${encodeURIComponent(id)}`);
+    workouts = workouts.filter((item) => item.id !== String(id));
     return true;
   }
 
+  // ---- Rendering ----
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, '&amp;')
@@ -148,20 +164,38 @@
     return card;
   }
 
+  // Draw every cached workout into the grid (newest first).
   function renderSaved() {
     const grid = document.querySelector('.workout-grid');
     if (!grid) return;
 
-    // Oldest first, so the newest card ends up at the top after prepending.
-    read().forEach((workout) => {
+    grid.querySelectorAll('.workout-card[data-custom="true"]').forEach((card) => card.remove());
+
+    // The cache is newest-first; prepend oldest-first so the newest ends on top.
+    workouts.slice().reverse().forEach((workout) => {
       grid.prepend(createCard(workout));
     });
   }
 
-  // Delete a saved workout. Only custom cards render the delete button.
-  document.body.addEventListener('click', (event) => {
+  async function init() {
+    try {
+      await load();
+    } catch (err) {
+      workouts = [];
+
+      // 401 just means the visitor is not logged in; stay quiet in that case.
+      if (err.status !== 401 && typeof showToast === 'function') {
+        showToast(err.message || 'Could not load custom workouts.', 'error');
+      }
+    }
+
+    renderSaved();
+  }
+
+  // Delete a workout without reloading the page.
+  document.body.addEventListener('click', async (event) => {
     const button = event.target.closest('.delete-workout-btn');
-    if (!button) return;
+    if (!button || button.disabled) return;
 
     const card = button.closest('.workout-card');
     if (!card) return;
@@ -169,29 +203,42 @@
     const name = card.querySelector('h3').textContent;
     if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
 
-    if (!remove(card.getAttribute('data-id'))) return;
+    button.disabled = true;
 
-    card.remove();
+    try {
+      await remove(card.getAttribute('data-id'));
+      card.remove();
 
-    if (typeof showToast === 'function') {
-      showToast('Workout deleted');
+      if (typeof showToast === 'function') showToast('Workout deleted');
+    } catch (err) {
+      button.disabled = false;
+
+      // Already gone on the server: drop the stale card.
+      if (err.status === 404) {
+        workouts = workouts.filter((item) => item.id !== card.getAttribute('data-id'));
+        card.remove();
+      }
+
+      if (typeof showToast === 'function') {
+        showToast(err.message || 'Could not delete the workout.', 'error');
+      }
     }
   });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderSaved);
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    renderSaved();
+    init();
   }
 
   window.GymTrackCustomWorkouts = {
-    key: KEY,
     read,
-    save,
+    load,
+    create,
     update,
     remove,
-    clear,
     createCard,
+    renderSaved,
     estimateKcal
   };
 })();

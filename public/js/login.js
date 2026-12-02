@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const memberNameInput = document.getElementById("member_name");
     const passwordInput = document.getElementById("password");
     const message = document.getElementById("formMessage");
+    const rememberInput = document.getElementById("remember_me");
 
     if (!form || !memberNameInput || !passwordInput || !message) {
         console.error("Login form elements are missing.");
@@ -37,7 +38,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 credentials: "same-origin",
                 body: JSON.stringify({
                     member_name: memberName,
-                    password: password
+                    password: password,
+                    remember_me: rememberInput ? rememberInput.checked : false
                 })
             });
 

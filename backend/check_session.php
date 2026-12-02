@@ -4,7 +4,8 @@ declare(strict_types=1);
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store, no-cache, must-revalidate");
 
-session_start();
+require_once __DIR__ . "/session.php";
+start_secure_session();
 
 $loggedIn = !empty($_SESSION["logged_in"])
     && !empty($_SESSION["member_id"]);

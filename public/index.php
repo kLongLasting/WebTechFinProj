@@ -1,5 +1,15 @@
 <?php
 session_start();
+
+$rememberedName = "";
+
+if (isset($_COOKIE["gymtrack_member_name"]) && is_string($_COOKIE["gymtrack_member_name"])) {
+    $candidate = trim($_COOKIE["gymtrack_member_name"]);
+
+    if ($candidate !== "" && mb_strlen($candidate) <= 150) {
+        $rememberedName = $candidate;
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -49,6 +59,12 @@ session_start();
             <input type="password" id="password" name="password" autocomplete="current-password" maxlength="128"
                 placeholder="Enter your password" required>
         
+            <label class="remember-label" for="remember_me">
+                <input type="checkbox" id="remember_me" name="remember_me"
+                    <?= $rememberedName !== "" ? "checked" : "" ?>>
+                Remember my member name
+            </label>
+            
             <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
         
             <button type="submit">Log In</button>

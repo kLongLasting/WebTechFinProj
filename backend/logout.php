@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -19,11 +18,7 @@ if (ini_get("session.use_cookies")) {
         $params["httponly"]
     );
 }
-
-// Destroy the session
 session_destroy();
 
-// Redirect to login page
 header("Location: ../public/index.php");
 exit;
-?>
