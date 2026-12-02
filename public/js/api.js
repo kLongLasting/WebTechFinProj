@@ -1,7 +1,7 @@
 // Shared fetch helper for the PHP backend (backend/*.php).
 // Endpoints return JSON like { success: true, data: ... }.
 // Adjust API_BASE to match how the site is served.
-const API_BASE = '/312-mulong-midtermproject/backend/';
+const API_BASE = '/backend/';
 
 async function apiRequest(method, endpoint, body) {
   const controller = new AbortController();

@@ -103,19 +103,19 @@ try {
 
     // These image files already exist in the GymTrack public/Images folder.
     $imageByMuscleGroup = [
-        'chest' => '/Images/strength.jpg',
-        'back' => '/Images/strength.jpg',
-        'shoulders' => '/Images/strength.jpg',
-        'biceps' => '/Images/strength.jpg',
-        'triceps' => '/Images/strength.jpg',
-        'legs' => '/Images/strengthandpowerbackground.jpg',
-        'core' => '/Images/hiit.jpg',
-        'cardio' => '/Images/cardio.jpg'
+        'chest' => '/public/Images/strength.jpg',
+        'back' => '/public/Images/strength.jpg',
+        'shoulders' => '/public/Images/strength.jpg',
+        'biceps' => '/public/Images/strength.jpg',
+        'triceps' => '/public/Images/strength.jpg',
+        'legs' => '/public/Images/strengthandpowerbackground.jpg',
+        'core' => '/public/Images/hiit.jpg',
+        'cardio' => '/public/Images/cardio.jpg'
     ];
 
     $mapExercise = static function (array $row) use ($baseUrl, $imageByMuscleGroup): array {
         $muscleGroup = (string)$row['muscle_group'];
-        $imagePath = $imageByMuscleGroup[strtolower($muscleGroup)] ?? '/Images/GymImage.jpg';
+        $imagePath = $imageByMuscleGroup[strtolower($muscleGroup)] ?? '/public/Images/GymImage.jpg';
 
         return [
             'id' => (string)$row['exercise_id'],
@@ -125,7 +125,7 @@ try {
             'price' => (float)$row['price'],
             'image' => $baseUrl . $imagePath,
             'created_at' => (string)$row['created_at'],
-            'link' => $baseUrl . '/workout.html'
+            'link' => $baseUrl . '/public/workout.html'
         ];
     };
 

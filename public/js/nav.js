@@ -57,9 +57,9 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
             <form id="memberProfileForm">
               <label for="profileName">Full name</label>
-              <input id="profileName" name="name" type="text" maxlength="100" required>
+              <input id="profileName" name="name" type="text" maxlength="100" autocomplete="name" required>
               <label for="profileAddress">Address</label>
-              <input id="profileAddress" name="address" type="text" maxlength="255">
+              <input id="profileAddress" name="address" type="text" maxlength="255" autocomplete="street-address">
               <label for="profileContact">Contact number</label>
               <input id="profileContact" name="contact_no" type="tel" maxlength="30">
               <label for="profileEmergency">Emergency contact number</label>

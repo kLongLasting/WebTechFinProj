@@ -155,7 +155,7 @@
       <div class="grid">
         <div class="field wide">
           <label for="apiUrl">API URL</label>
-          <input id="apiUrl" type="text" value="http://localhost:8080/api/items" spellcheck="false">
+          <input id="apiUrl" type="text" value="http://localhost/backend/api_items.php" spellcheck="false">
         </div>
 
         <div class="field wide">
@@ -342,7 +342,7 @@
 
       const base = new URL(apiUrlInput.value.trim(), window.location.href);
       const widgetSrc = base.origin + "/widget/gymtrack-widget.js";
-      const listUrl = base.origin + "/api/items";
+      const listUrl = base.origin + "/backend/api_items.php";
 
       // The widget reads its key from its own script tag, so each key gets a fresh frame.
       const close = "<" + "/script>";
@@ -375,11 +375,11 @@
     }
 
     function useEndpoint(path) {
-      const base = new URL(apiUrlInput.value.trim() || "http://localhost:8080", window.location.href);
+      const base = new URL(apiUrlInput.value.trim() || "http://localhost", window.location.href);
       apiUrlInput.value = base.origin + path;
     }
-    $("itemsBtn").addEventListener("click", () => useEndpoint("/api/items"));
-    $("pricingBtn").addEventListener("click", () => useEndpoint("/api/pricing"));
+    $("itemsBtn").addEventListener("click", () => useEndpoint("/backend/api_items.php"));
+    $("pricingBtn").addEventListener("click", () => useEndpoint("/backend/api_pricing.php"));
 
     toggleKey.addEventListener("click", () => {
       const showing = apiKeyInput.type === "text";

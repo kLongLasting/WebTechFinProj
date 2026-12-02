@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const DB_NAME = "GymTrackOffline";
     const STORE_NAME = "pendingMemberships";
-    const DB_VERSION = 4;
+    const DB_VERSION = 6;
 
     let databasePromise = null;
 
@@ -138,20 +138,48 @@ document.addEventListener("DOMContentLoaded", () => {
             const request = indexedDB.open(DB_NAME, DB_VERSION);
 
             request.onupgradeneeded = () => {
-    const db = request.result;
+                const db = request.result;
 
-    if (!db.objectStoreNames.contains("pendingMemberships")) {
-        db.createObjectStore("pendingMemberships", {
-            keyPath: "offline_id"
-        });
-    }
+                // Pending membership registrations
+                if (!db.objectStoreNames.contains("pendingMemberships")) {
+                    db.createObjectStore("pendingMemberships", {
+                        keyPath: "offline_id"
+                    });
+                }
 
-    if (!db.objectStoreNames.contains("membershipRequests")) {
-        db.createObjectStore("membershipRequests", {
-            keyPath: "id"
-        });
-    }
-};
+                // Membership offline requests
+                if (!db.objectStoreNames.contains("membershipRequests")) {
+                    db.createObjectStore("membershipRequests", {
+                        keyPath: "id"
+                    });
+                }
+
+                // Workout sessions
+                let workoutStore;
+
+                if (!db.objectStoreNames.contains("workoutSessions")) {
+                    workoutStore = db.createObjectStore("workoutSessions", {
+                        keyPath: "id"
+                    });
+                } else {
+                    workoutStore = request.transaction.objectStore(
+                        "workoutSessions"
+                    );
+                }
+
+                // Workout indexes
+                if (!workoutStore.indexNames.contains("syncStatus")) {
+                    workoutStore.createIndex("syncStatus", "syncStatus", {
+                        unique: false
+                    });
+                }
+
+                if (!workoutStore.indexNames.contains("finishedAt")) {
+                    workoutStore.createIndex("finishedAt", "finishedAt", {
+                        unique: false
+                    });
+                }
+            };
 
             request.onsuccess = () => {
                 const db = request.result;
@@ -171,6 +199,7 @@ document.addEventListener("DOMContentLoaded", () => {
             request.onblocked = () => {
                 console.error("Offline database upgrade is blocked.");
             };
+
         }).catch(error => {
             databasePromise = null;
             throw error;
@@ -324,87 +353,87 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     }
 
-async function reportPendingMemberships() {
-    if (!navigator.onLine) {
-        console.log("Offline: queue report will be sent when connection returns.");
-        return;
-    }
+    async function reportPendingMemberships() {
+        if (!navigator.onLine) {
+            console.log("Offline: queue report will be sent when connection returns.");
+            return;
+        }
 
-    const clientId = getClientId();
-    const clientName = getClientName();
+        const clientId = getClientId();
+        const clientName = getClientName();
 
-    let jsCount = null;
-    let dbCount = null;
+        let jsCount = null;
+        let dbCount = null;
 
-    try {
-        const memberships = await getPendingMemberships();
-
-        jsCount = memberships.filter(
-            membership =>
-                membership.syncStatus === "pending" ||
-                !membership.syncStatus
-        ).length;
-    } catch (error) {
-        console.error("Could not count pending memberships:", error);
-        return;
-    }
-
-    if (
-        window.MembershipOffline &&
-        typeof window.MembershipOffline.countPending === "function"
-    ) {
         try {
-            dbCount = await window.MembershipOffline.countPending();
+            const memberships = await getPendingMemberships();
+
+            jsCount = memberships.filter(
+                membership =>
+                    membership.syncStatus === "pending" ||
+                    !membership.syncStatus
+            ).length;
         } catch (error) {
-            console.error("Could not count membershipRequests:", error);
+            console.error("Could not count pending memberships:", error);
+            return;
         }
-    }
 
-    try {
-        const response = await fetch(
-            "/312-mulong-midtermproject/backend/report_pending_memberships.php",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Accept": "application/json"
-                },
-                body: JSON.stringify({
-                    client_id: clientId,
-                    client_name: clientName,
-                    pending_memberships_js: jsCount,
-                    pending_memberships_db: dbCount
-                })
+        if (
+            window.MembershipOffline &&
+            typeof window.MembershipOffline.countPending === "function"
+        ) {
+            try {
+                dbCount = await window.MembershipOffline.countPending();
+            } catch (error) {
+                console.error("Could not count membershipRequests:", error);
             }
-        );
-
-        const responseText = await response.text();
-        let result;
+        }
 
         try {
-            result = JSON.parse(responseText);
-        } catch {
-            throw new Error(
-                `Invalid JSON from reporting endpoint: ${responseText}`
+            const response = await fetch(
+                "/backend/report_pending_memberships.php",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({
+                        client_id: clientId,
+                        client_name: clientName,
+                        pending_memberships_js: jsCount,
+                        pending_memberships_db: dbCount
+                    })
+                }
             );
-        }
 
-        if (!response.ok || result.success !== true) {
-            throw new Error(
-                result.message || `HTTP ${response.status}`
-            );
-        }
+            const responseText = await response.text();
+            let result;
 
-        console.log("Membership queue report saved:", {
-            clientId,
-            clientName,
-            jsCount,
-            dbCount
-        });
-    } catch (error) {
-        console.error("Could not report membership queue:", error);
+            try {
+                result = JSON.parse(responseText);
+            } catch {
+                throw new Error(
+                    `Invalid JSON from reporting endpoint: ${responseText}`
+                );
+            }
+
+            if (!response.ok || result.success !== true) {
+                throw new Error(
+                    result.message || `HTTP ${response.status}`
+                );
+            }
+
+            console.log("Membership queue report saved:", {
+                clientId,
+                clientName,
+                jsCount,
+                dbCount
+            });
+        } catch (error) {
+            console.error("Could not report membership queue:", error);
+        }
     }
-}
 
     let isSyncing = false;
 

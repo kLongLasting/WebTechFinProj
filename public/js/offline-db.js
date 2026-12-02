@@ -1,7 +1,7 @@
 const DB_NAME = "GymTrackOffline";
 const MEMBERSHIP_STORE = "membershipRequests";
 const WORKOUT_STORE = "workoutSessions";
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 function openDatabase() {
     return new Promise((resolve, reject) => {
@@ -10,31 +10,61 @@ function openDatabase() {
         request.onupgradeneeded = () => {
             const db = request.result;
 
+            // Pending membership registrations
+            if (!db.objectStoreNames.contains("pendingMemberships")) {
+                db.createObjectStore("pendingMemberships", {
+                    keyPath: "offline_id"
+                });
+            }
+
+            // Membership offline requests
             if (!db.objectStoreNames.contains(MEMBERSHIP_STORE)) {
                 db.createObjectStore(MEMBERSHIP_STORE, {
                     keyPath: "id"
                 });
             }
 
+            // Workout sessions
+            let workoutStore;
+
             if (!db.objectStoreNames.contains(WORKOUT_STORE)) {
-                const store = db.createObjectStore(WORKOUT_STORE, {
+                workoutStore = db.createObjectStore(WORKOUT_STORE, {
                     keyPath: "id"
                 });
+            } else {
+                workoutStore = request.transaction.objectStore(WORKOUT_STORE);
+            }
 
-                store.createIndex("syncStatus", "syncStatus", {
+            // Workout indexes
+            if (!workoutStore.indexNames.contains("syncStatus")) {
+                workoutStore.createIndex("syncStatus", "syncStatus", {
                     unique: false
                 });
+            }
 
-                store.createIndex("finishedAt", "finishedAt", {
+            if (!workoutStore.indexNames.contains("finishedAt")) {
+                workoutStore.createIndex("finishedAt", "finishedAt", {
                     unique: false
                 });
             }
         };
 
-        request.onsuccess = () => resolve(request.result);
+        request.onsuccess = () => {
+            const db = request.result;
+
+            db.onversionchange = () => {
+                db.close();
+            };
+
+            resolve(db);
+        };
+
         request.onerror = () => reject(request.error);
+
         request.onblocked = () => {
-            console.warn("Close other GymTrack tabs to finish the database update.");
+            console.warn(
+                "Close other GymTrack tabs to finish the database update."
+            );
         };
     });
 }

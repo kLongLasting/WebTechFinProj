@@ -8,7 +8,10 @@
   const apiKey = script.dataset.apiKey;
   const targetSelector = script.dataset.target || "";
   // Pricing endpoint: set data-pricing-url, or it is derived from data-api-url (/api/items -> /api/pricing).
-  const pricingUrl = script.dataset.pricingUrl || (apiUrl || "").replace(/\/items\/?$/, "/pricing");
+  const pricingUrl = script.dataset.pricingUrl ||
+  (apiUrl || "")
+    .replace(/\/backend\/api_items\.php$/, "/backend/api_pricing.php")
+    .replace(/\/items\/?$/, "/pricing");
 
   if (!apiUrl || !apiKey) {
     console.error("[GymTrack Widget] Add data-api-url and data-api-key to the script tag.");
