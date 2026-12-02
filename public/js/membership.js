@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const DB_NAME = "GymTrackOffline";
     const STORE_NAME = "pendingMemberships";
-    const DB_VERSION = 4;
+    const DB_VERSION = 5;
 
     let databasePromise = null;
 

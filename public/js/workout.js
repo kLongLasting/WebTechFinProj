@@ -1,5 +1,3 @@
-// Workout library: details modal, countdown timer, and exercise suggestions
-
 document.addEventListener('DOMContentLoaded', () => {
   // DOM elements
   const detailsModal = document.getElementById('details-modal');
@@ -21,9 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const timerBox = timerOverlay ? timerOverlay.querySelector('.timer-box') : null;
   const timerProgressFill = document.getElementById('timer-progress-fill');
 
-  // The workout currently shown in the details modal
   let currentWorkout = { title: 'Workout', minutes: 30 };
-  // Custom exercises store sets/reps; built-in cards use plain strings.
+
   function describeExercise(exercise) {
     if (typeof exercise === 'string') return exercise;
 
@@ -44,10 +41,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let timerInterval = null;
   let lastDetailsTrigger = null;
 
-  // Anything shorter is treated as an accidental start and not saved.
   const MIN_SESSION_SECONDS = 60;
 
-  // Pull the duration (in minutes) out of a card's stats, e.g. "⏱ 45 min"
   function getCardDuration(card) {
     const stats = card.querySelectorAll('.card-stats span');
     for (const span of stats) {
@@ -57,7 +52,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return 30;
   }
 
-  // Show the built-in catalog immediately, then merge the backend exercises.
   async function loadExercises() {
     if (!exerciseOptions) return;
 
@@ -95,14 +89,13 @@ document.addEventListener('DOMContentLoaded', () => {
       (res.data || []).forEach((exercise) => addName(exercise.exercise_name));
       renderOptions();
     } catch (err) {
-      // Keep the built-in catalog; free-text input still works.
+
       console.warn('Could not load exercises:', err.message);
     }
   }
 
   loadExercises();
 
-  // Show the details modal when a Start Workout button is clicked
   document.body.addEventListener('click', (e) => {
     const startBtn = e.target.closest('.start-btn');
     if (!startBtn || !detailsModal) return;
@@ -110,7 +103,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = startBtn.closest('.workout-card');
     if (!card) return;
 
-    // Every card carries its own routine, so custom and built-in share one path.
     const titleToDisplay = card.querySelector('h3').innerText;
     let exercisesToDisplay = [];
 
@@ -144,15 +136,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     detailsModal.classList.add('active');
 
-    // Move focus into the dialog so keyboard users do not stay on the card.
-    // Wait a frame: the overlay is still visibility:hidden during this tick.
     requestAnimationFrame(() => {
       const focusTarget = startTimerBtn || closeDetailsBtn;
       if (focusTarget) focusTarget.focus();
     });
   });
 
-  // Close the details modal
   function closeDetailsModal() {
     if (!detailsModal) return;
     detailsModal.classList.remove('active');
@@ -172,21 +161,18 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Escape closes the details dialog, like the other modals on the site.
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && detailsModal && detailsModal.classList.contains('active')) {
       closeDetailsModal();
     }
   });
 
-  // An in-progress workout is kept here so a reload doesn't lose it.
   const TIMER_KEY = 'gymtrack:activeTimer';
 
   function saveActiveTimer(data) {
     try {
       localStorage.setItem(TIMER_KEY, JSON.stringify(data));
     } catch (err) {
-      // Storage unavailable; the timer still runs for this page load.
     }
   }
 
@@ -204,8 +190,8 @@ document.addEventListener('DOMContentLoaded', () => {
         minutes: data.minutes,
         startedAt: data.startedAt,
         sessionId: Number.isInteger(data.sessionId)
-        ? data.sessionId
-        : null,
+          ? data.sessionId
+          : null,
         paused: !!data.paused,
         pausedAt: Number.isFinite(data.pausedAt) ? data.pausedAt : 0,
         pausedMs: Number.isFinite(data.pausedMs) ? data.pausedMs : 0,
@@ -222,17 +208,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       localStorage.removeItem(TIMER_KEY);
     } catch (err) {
-      // Nothing to clean up.
     }
   }
 
-  // Time the timer actually ran, so rest breaks do not count.
   function activeElapsedMs(timer, now) {
     const resting = timer.paused && timer.pausedAt ? now - timer.pausedAt : 0;
     return Math.max(0, now - timer.startedAt - (timer.pausedMs || 0) - resting);
   }
 
-  // Run the countdown for the selected workout, then show the success popup
   function startTimer(minutes, title) {
     if (!timerOverlay || !timerDisplay) return;
 
@@ -250,39 +233,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
     saveActiveTimer(timer);
 
-    // Log the session start to the backend (best effort)
     const sessionPromise = api
-    .post('workout_session.php', {
+      .post('workout_session.php', {
         action: 'start',
         workout_name: title
-    })
-    .then((res) => {
+      })
+      .then((res) => {
         const sessionId = res.session_id;
 
         if (!sessionId) {
-            throw new Error('No session ID returned by server.');
+          throw new Error('No session ID returned by server.');
         }
 
         const savedTimer = readActiveTimer();
 
         if (savedTimer && savedTimer.startedAt === timer.startedAt) {
-            saveActiveTimer({
-                ...savedTimer,
-                sessionId
-            });
+          saveActiveTimer({
+            ...savedTimer,
+            sessionId
+          });
         }
 
         return sessionId;
-    })
-    .catch((err) => {
+      })
+      .catch((err) => {
         console.warn('Could not start session:', err.message);
         return null;
-    });
+      });
 
     runTimer({ ...timer, sessionPromise });
-}
+  }
 
-  // Shared by a fresh start and a timer restored after a reload.
   function runTimer({ title, minutes, startedAt, paused, pausedAt, pausedMs, minimized, restSeconds, restEndsAt, sessionId: savedSessionId,
     sessionPromise = Promise.resolve(savedSessionId ?? null) }) {
     if (!timerOverlay || !timerDisplay) return;
@@ -309,7 +290,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return restEndsAtTs ? Math.max(0, Math.ceil((restEndsAtTs - Date.now()) / 1000)) : 0;
     }
 
-    // Created on the pause click so the browser allows the alarm later.
     function unlockAudio() {
       try {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
@@ -317,11 +297,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!audioCtx) audioCtx = new AudioCtor();
         if (audioCtx.state === 'suspended') audioCtx.resume();
       } catch (err) {
-        // Audio is optional.
       }
     }
 
-    // Schedules one burst of three rising beeps.
     function playAlarmBurst() {
       const start = audioCtx.currentTime;
       const tones = [880, 1046, 1318];
@@ -348,7 +326,6 @@ document.addEventListener('DOMContentLoaded', () => {
             osc.disconnect();
             gain.disconnect();
           } catch (err) {
-            // Already disconnected.
           }
         };
 
@@ -358,7 +335,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Repeats until the user resumes the workout.
     function startRestAlarm() {
       try {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
@@ -366,7 +342,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!audioCtx) audioCtx = new AudioCtor();
 
         const begin = () => {
-          // A quick Resume while audio was unlocking must win.
+    
           if (!isPaused || restEndsAtTs === 0 || restEndsAtTs > Date.now()) return;
 
           playAlarmBurst();
@@ -375,7 +351,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         if (audioCtx.state === 'suspended') {
-          Promise.resolve(audioCtx.resume()).then(begin).catch(() => {});
+          Promise.resolve(audioCtx.resume()).then(begin).catch(() => { });
         } else {
           begin();
         }
@@ -384,7 +360,6 @@ document.addEventListener('DOMContentLoaded', () => {
           navigator.vibrate([180, 80, 180, 900, 180, 80, 180]);
         }
       } catch (err) {
-        // Audio is optional.
       }
     }
 
@@ -398,7 +373,6 @@ document.addEventListener('DOMContentLoaded', () => {
           osc.disconnect();
           gain.disconnect();
         } catch (err) {
-          // Already stopped.
         }
       });
 
@@ -459,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
         minutes,
         startedAt,
         paused: isPaused,
-        sessionId: savedSessionId,
+        sessionId: readActiveTimer()?.sessionId ?? savedSessionId,
         pausedAt: pauseStartedAt,
         pausedMs: pausedTotalMs,
         minimized: isMinimized,
@@ -536,7 +510,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let finished = false;
 
-    // Pause counts as rest time, so it is not added to the session.
     function togglePause() {
       if (finished) return;
 
@@ -574,10 +547,19 @@ document.addEventListener('DOMContentLoaded', () => {
       const sessionId = await sessionPromise;
       const tooShort = durationSeconds < MIN_SESSION_SECONDS;
 
-      // Keep a local copy so the Progress page can show this session.
-      // Sessions under a minute are not worth logging.
       if (!tooShort && window.GymTrackSessions) {
-        window.GymTrackSessions.saveSession({ name: title, durationSeconds });
+        try {
+          await window.GymTrackSessions.saveSession({
+            name: title,
+            durationSeconds,
+            startedAt: new Date(startedAt).toISOString(),
+            finishedAt: new Date().toISOString()
+          });
+        } catch (err) {
+          console.error("Could not save workout:", err);
+          showToast("Unable to save workout locally.", "error");
+          return;
+        }
       }
 
       if (sessionId) {
@@ -596,7 +578,6 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(tooShort ? 'Session under a minute was not saved.' : 'Workout saved!');
     }
 
-    // Derive the time from the clock so background tabs don't drift.
     function tick() {
       if (isPaused) {
         render();
@@ -630,7 +611,6 @@ document.addEventListener('DOMContentLoaded', () => {
     timerInterval = setInterval(tick, 1000);
   }
 
-  // Show the "Workout Started!" popup first, then start the timer when dismissed
   let pendingWorkout = null;
 
   if (startTimerBtn) {
@@ -651,7 +631,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Reopen the timer if the page was reloaded while a workout was running.
   if (timerOverlay && timerDisplay) {
     const active = readActiveTimer();
 
@@ -665,7 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
           showToast(active.paused ? 'Resumed your rest break' : 'Resumed your workout');
         }
       } else {
-        // Finished while the page was closed; do not invent a session.
+
         clearActiveTimer();
       }
     }

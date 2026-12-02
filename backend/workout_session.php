@@ -47,16 +47,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     ]);
 }
 
-// The server-side session is the authority for ownership.
+// Identify the member using the authenticated login session.
 $memberId = filter_var(
-    $_SESSION['checked_in_member_id'] ?? null,
+    $_SESSION['member_id'] ?? null,
     FILTER_VALIDATE_INT
 );
 
-if (!$memberId || $memberId < 1) {
+if (
+    empty($_SESSION['logged_in']) ||
+    !$memberId ||
+    $memberId < 1
+) {
     respond(401, [
         'success' => false,
-        'message' => 'Please check in before syncing workouts.'
+        'message' => 'Please log in before recording workouts.'
     ]);
 }
 
